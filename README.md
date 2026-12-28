@@ -10,6 +10,7 @@ O **Projeto Cantuária** é uma plataforma digital centralizada para a preserva�
 - **Processamento de IA (Claude / Anthropic):**
   - **Transcrição integral:** o PDF é dividido em faixas de páginas (`server/lib/transcription-core.mjs`) e cada faixa é transcrita para Markdown (padrão: Claude Haiku 5.5). As partes ficam em `transcription_chunks`, então dá para retomar e não há limite de tamanho do documento.
   - **Metadados:** título, autores, categoria (reaproveitando as existentes), tags, resumo, ano, idioma e tipo com saída estruturada (padrão: Claude Sonnet 5.5).
+  - **Fila em segundo plano:** o que estiver em `transcription_queue` é retranscrito pelo próprio site (cron a cada 2 min, `server/utils/transcription-queue.ts`), com cópia do texto anterior em `previous_markdown`. `supabase/scripts/enfileirar-textos-cortados.sql` seleciona os textos cortados.
   - **Reprocessamento em lote:** `node scripts/retranscrever-acervo.mjs --truncated --out ./retranscricoes` (simulação; `--apply` grava no banco).
 - **Ícones:** [Lucide Vue Next](https://lucide.dev/).
 

@@ -119,6 +119,11 @@ export default defineNuxtConfig({
     vercel: {
       functions: {
         maxDuration: 300
+      },
+      // Fila de retranscrição (server/utils/transcription-queue.ts). Sem itens na fila, só faz uma consulta.
+      config: {
+        version: 3,
+        crons: [{ path: '/api/cron/transcription', schedule: '*/2 * * * *' }]
       }
     }
   },
