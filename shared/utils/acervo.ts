@@ -216,27 +216,20 @@ export const temaDaObra = (d: { title?: string | null, type?: string | null, cat
   return temaDaCategoria(d.categories?.name)
 }
 
-/**
- * Tipos que mostram a capa digitalizada nas listas. As imagens são a primeira página do PDF:
- * em livro costuma ser a capa; em jornal, artigo e documento é texto miúdo.
- */
-const COM_CAPA_REAL: TipoSlug[] = ['livro', 'livro-de-oracao']
-
 /** Linha do banco (com authors, categories e tags) na forma leve. */
 export const paraObra = (d: any): Obra => {
   const tema = temaDaObra(d)
-  const tipo = tipoDaObra(d.type, tema)
   return {
     slug: d.slug,
     titulo: tituloLimpo(d.title || 'Sem título'),
     autores: (d.authors || []).filter((a: any) => autorConhecido(a?.name)).map((a: any) => ({ nome: autorNaObra(a.name), slug: a.slug })),
     ano: d.publication_year || null,
-    tipo,
+    tipo: tipoDaObra(d.type, tema),
     tema,
     idioma: idiomaNormal(d.language),
     texto: !!d.has_markdown,
     pdf: d.file_url || null,
-    imagem: COM_CAPA_REAL.includes(tipo) && String(d.thumbnail_url || '').startsWith('http') ? d.thumbnail_url : null,
+    imagem: String(d.thumbnail_url || '').startsWith('http') ? d.thumbnail_url : null,
     categoria: d.categories?.slug || null,
     assuntos: (d.tags || []).map((t: any) => t.name).filter(Boolean).join(', '),
     vistas: d.views_count || 0
