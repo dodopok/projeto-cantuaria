@@ -1,9 +1,11 @@
 -- Coloca na fila as obras cujo texto ainda é da extração antiga (limite de 8.192 tokens
 -- de saída) e parou antes do fim, entrou em repetição ou ficou vazio. Pode rodar de novo:
 -- obras já na fila ou já retranscritas são ignoradas.
-insert into public.transcription_queue (document_id, reason)
-select id, reason from (
+insert into public.transcription_queue (document_id, reason, model)
+select id, reason, model from (
   select d.id,
+    -- Impressos antigos digitalizados: o Haiku inventa trechos onde a impressão é ruim
+    case when d.publication_year < 1950 and (o.metadata->>'size')::bigint > 3000000 then 'claude-sonnet-5-6' end as model,
     case
       when coalesce(trim(d.content_markdown), '') = '' then 'vazio'
       when d.content_markdown ~ '(\.\s?){200,}' then 'pontos repetidos'
