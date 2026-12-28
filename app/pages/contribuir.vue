@@ -1,122 +1,33 @@
 <template>
   <NuxtLayout>
-    <section ref="topRef" class="py-6 bg-cantuaria-oxford text-white overflow-hidden relative">
-      <div class="absolute inset-0 opacity-10 pointer-events-none">
-        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=2000')] bg-cover bg-center grayscale scale-110"></div>
+    <div ref="topRef" class="faixa secao envio">
+      <h1 class="titulo t1">Enviar uma obra</h1>
+      <p class="intro">Tem um livro, jornal ou documento anglicano digitalizado? Mande o arquivo. A curadoria revisa e cataloga antes de publicar.</p>
+
+      <div v-if="allFinished && successCount > 0" class="painel" role="status">
+        <h2 class="titulo t2">{{ plural(successCount, 'arquivo enviado', 'arquivos enviados') }}. Obrigado!</h2>
+        <p v-if="errorCount > 0"><strong>{{ plural(errorCount, 'arquivo não foi enviado', 'arquivos não foram enviados') }}.</strong> Veja o motivo na lista abaixo.</p>
+        <button type="button" class="btn btn-tinta" @click="resetFlow">Enviar mais arquivos</button>
       </div>
-      
-      <div class="container mx-auto px-6 relative z-10">
-        <div class="max-w-2xl">
-          <h1 class="text-4xl md:text-6xl font-serif mb-6 leading-tight">Envio Rápido <br />de Documentos</h1>
-          <p class="text-white/60 text-lg leading-relaxed">
-            Selecione múltiplos arquivos para contribuir com o acervo. Nossa equipe (e nossa IA) cuidará de toda a catalogação técnica.
-          </p>
-        </div>
-      </div>
-    </section>
+      <label v-else-if="!isUploading" class="alvo" :class="{ sobre: isDragging }" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleDrop">
+        <input type="file" class="escondido" multiple accept=".pdf,.epub,.docx,.txt" @change="handleFileSelect">
+        <span class="btn btn-ouro"><UiIcone nome="mais" />Escolher arquivos</span>
+        <span class="so-mesa">ou arraste para cá</span>
+        <span>PDF, EPUB, DOCX ou TXT de até 50 MB cada</span>
+      </label>
 
-    <section class="py-6 bg-cantuaria-cream">
-      <div class="container mx-auto px-6">
-        <div v-if="allFinished && successCount > 0" class="max-w-2xl mx-auto text-center py-20 animate-fade-in">
-          <LucideCheckCircle class="w-20 h-20 text-cantuaria-gold mx-auto mb-8" />
-          <h2 class="text-4xl font-serif text-cantuaria-oxford mb-4">{{ successCount }} arquivos enviados com sucesso!</h2>
-          <p v-if="errorCount > 0" class="text-cantuaria-crimson mb-6 font-bold">Nota: {{ errorCount }} arquivos falharam no processo.</p>
-          <p class="text-cantuaria-charcoal/60 mb-10 leading-relaxed">
-            Muito obrigado por sua contribuição. Os documentos já estão na nossa fila de curadoria.
-          </p>
-          <button @click="resetFlow" class="btn-primary">Enviar mais arquivos</button>
-        </div>
-
-        <div v-else class="max-w-4xl mx-auto">
-          <!-- Dropzone -->
-          <div 
-            v-if="!isUploading"
-            @click="($refs.fileInput as HTMLInputElement).click()"
-            @dragover.prevent="isDragging = true"
-            @dragleave.prevent="isDragging = false"
-            @drop.prevent="handleDrop"
-            :class="[
-              'border-2 border-dashed p-16 text-center group transition-all cursor-pointer bg-white shadow-sm',
-              isDragging ? 'border-cantuaria-gold bg-cantuaria-gold/5 scale-[1.01]' : 'border-cantuaria-charcoal/10 hover:border-cantuaria-oxford/30'
-            ]"
-          >
-            <input ref="fileInput" type="file" class="hidden" multiple @change="handleFileSelect" accept=".pdf,.epub,.docx,.txt" />
-            
-            <div class="flex flex-col items-center">
-              <div class="w-20 h-20 bg-cantuaria-oxford/5 flex items-center justify-center rounded-full mb-6 group-hover:bg-cantuaria-oxford group-hover:text-white transition-colors">
-                <LucideFileUp class="w-10 h-10 text-cantuaria-oxford/40 group-hover:text-white" />
-              </div>
-              <h3 class="text-xl font-serif text-cantuaria-oxford mb-2">Arraste seus arquivos aqui</h3>
-              <p class="text-sm text-cantuaria-charcoal/40 font-medium">Ou <span class="text-cantuaria-oxford underline">clique para selecionar do computador</span></p>
-              <p class="text-[10px] text-cantuaria-charcoal/30 uppercase tracking-widest mt-4 font-bold">PDF, EPUB ou DOCX (Máx 50MB por arquivo)</p>
-            </div>
-          </div>
-
-          <!-- Upload Status View -->
-          <div v-if="filesStatus.length > 0" id="file-list" class="mt-12 space-y-6 animate-fade-in">
-            <div class="flex justify-between items-center">
-              <h4 class="text-[10px] uppercase tracking-[0.2em] font-bold text-cantuaria-charcoal/40">Fila de Envio ({{ filesStatus.length }})</h4>
-              <button v-if="!isUploading" @click="clearList" class="text-[10px] uppercase font-bold text-cantuaria-crimson hover:underline">Limpar Tudo</button>
-            </div>
-
-            <div class="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-              <div v-for="(file, idx) in filesStatus" :key="idx" 
-                class="bg-white border p-4 shadow-sm transition-all flex flex-col gap-3"
-                :class="[
-                  file.status === 'success' ? 'border-green-100 bg-green-50/10' : 
-                  file.status === 'error' ? 'border-red-100 bg-red-50/10' : 'border-cantuaria-charcoal/5'
-                ]"
-              >
-                <div class="flex items-center justify-between gap-4">
-                  <div class="flex items-center gap-3 truncate">
-                    <LucideFileText class="w-5 h-5" :class="file.status === 'success' ? 'text-green-500' : file.status === 'error' ? 'text-red-500' : 'text-cantuaria-oxford/20'" />
-                    <div class="truncate">
-                      <p class="text-sm font-bold text-cantuaria-oxford truncate">{{ file.name }}</p>
-                      <p class="text-[10px] text-cantuaria-charcoal/40 uppercase">{{ (file.size / 1024 / 1024).toFixed(2) }} MB</p>
-                    </div>
-                  </div>
-                  
-                  <div class="flex items-center gap-3 shrink-0">
-                    <span v-if="file.status === 'processing'" class="text-[8px] uppercase font-bold text-cantuaria-gold animate-pulse">Enviando...</span>
-                    <span v-if="file.status === 'success'" class="text-[8px] uppercase font-bold text-green-600 flex items-center gap-1"><LucideCheck class="w-3 h-3" /> Concluído</span>
-                    <span v-if="file.status === 'error'" class="text-[8px] uppercase font-bold text-red-600" :title="file.error">{{ file.error }}</span>
-                    <button v-if="file.status === 'idle' && !isUploading" @click="removeFile(idx)" class="p-1 hover:text-cantuaria-crimson text-cantuaria-charcoal/20 transition-colors"><LucideX class="w-4 h-4" /></button>
-                  </div>
-                </div>
-
-                <!-- Progress Bar Individual -->
-                <div v-if="file.status === 'processing'" class="h-1 bg-cantuaria-oxford/5 w-full overflow-hidden rounded-full">
-                  <div class="h-full bg-cantuaria-gold animate-progress-indefinite"></div>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="!isUploading" class="pt-8">
-              <button 
-                @click="startUploadFlow" 
-                :disabled="idleFilesCount === 0"
-                class="w-full py-6 bg-cantuaria-oxford text-white font-bold uppercase tracking-[0.3em] text-xs hover:bg-cantuaria-oxford/90 shadow-2xl transition-all active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-4"
-              >
-                <span>Enviar {{ idleFilesCount }} Arquivos</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+      <section v-if="filesStatus.length" id="file-list" aria-live="polite">
+        <div class="cabeca"><h2 class="titulo t3">{{ plural(filesStatus.length, 'arquivo', 'arquivos') }}</h2><button v-if="!isUploading && !allFinished" type="button" class="ligacao" @click="clearList">Limpar a lista</button></div>
+        <ul>
+          <li v-for="(f, i) in filesStatus" :key="i" :class="f.status"><div><strong>{{ f.name }}</strong><span>{{ (f.size / 1024 / 1024).toFixed(1).replace('.', ',') }} MB, {{ f.error || ESTADO[f.status] }}</span></div><button v-if="f.status !== 'success' && !isUploading && !allFinished" type="button" :aria-label="`Tirar ${f.name} da lista`" @click="removeFile(i)"><UiIcone nome="fecha" /></button></li>
+        </ul>
+        <button v-if="!isUploading && idleFilesCount" type="button" class="btn btn-tinta" @click="startUploadFlow">Enviar {{ plural(idleFilesCount, 'arquivo', 'arquivos') }}</button>
+      </section>
+    </div>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import { 
-  FileUp as LucideFileUp, 
-  FileText as LucideFileText, 
-  CheckCircle as LucideCheckCircle,
-  Loader2 as LucideLoader2,
-  X as LucideX,
-  Check as LucideCheck
-} from 'lucide-vue-next'
-
 interface FileEntry {
   file: File;
   name: string;
@@ -125,6 +36,12 @@ interface FileEntry {
   error?: string;
 }
 
+useSeoMeta({
+  title: 'Enviar uma obra | Projeto Cantuária',
+  description: 'Tem um livro, jornal ou documento anglicano em PDF? Envie para o acervo gratuito do Projeto Cantuária. A curadoria revisa antes de publicar.'
+})
+
+const ESTADO = { idle: 'Pronto para enviar', processing: 'Enviando…', success: 'Enviado ✓', error: 'Não enviado' }
 const supabase = useSupabaseClient()
 const isDragging = ref(false)
 const isUploading = ref(false)
@@ -145,7 +62,7 @@ const calculateHash = async (file: File) => {
 
 const slugify = (text: string) => text.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-+/g, '-')
 
-const handleFileSelect = (e: any) => addFiles(Array.from(e.target.files) as File[])
+const handleFileSelect = (e: any) => { addFiles(Array.from(e.target.files) as File[]); e.target.value = '' }
 const handleDrop = (e: DragEvent) => {
   isDragging.value = false
   if (e.dataTransfer?.files) addFiles(Array.from(e.dataTransfer.files) as File[])
@@ -165,7 +82,7 @@ const addFiles = (newFiles: File[]) => {
       initialError = 'Formato não suportado'
     } else if (f.size > maxSizeBytes) {
       initialStatus = 'error'
-      initialError = 'Arquivo muito grande (Máx 50MB)'
+      initialError = 'Arquivo muito grande (máximo de 50 MB)'
     }
 
     filesStatus.value.push({
@@ -195,7 +112,7 @@ const startUploadFlow = async () => {
   isUploading.value = true
   
   for (let i = 0; i < filesStatus.value.length; i++) {
-    const entry = filesStatus.value[i]
+    const entry = filesStatus.value[i]!
     if (entry.status !== 'idle') continue
 
     entry.status = 'processing'
@@ -248,12 +165,18 @@ const startUploadFlow = async () => {
 </script>
 
 <style scoped>
-@keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.animate-fade-in { animation: fade-in 0.6s ease-out forwards; }
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: #C5A059; }
-
-.animate-progress-indefinite { width: 100%; animation: progress-indefinite 2s infinite linear; transform-origin: 0% 50%; }
-@keyframes progress-indefinite { 0% { transform: translateX(0) scaleX(0); } 40% { transform: translateX(0) scaleX(0.4); } 100% { transform: translateX(100%) scaleX(0.5); } }
+.envio { max-width: 860px; }
+.intro { font-size: 19px; }
+.painel { align-items: flex-start; }
+.alvo { border: 2px dashed var(--azul); border-radius: 24px; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; cursor: pointer; transition: background .2s, transform .2s; }
+.alvo:hover, .alvo.sobre { background: var(--nevoa); }
+.alvo.sobre { transform: scale(1.01); }
+.alvo:focus-within { outline: 3px solid var(--ouro); outline-offset: 3px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 68px; border-top: 1.5px solid var(--linha-forte); }
+li div { display: flex; flex-direction: column; min-width: 0; padding: 10px 0; }
+li strong { overflow-wrap: anywhere; line-height: 1.3; }
+li span { color: var(--cinza); }
+li.error span { color: var(--rubi); font-weight: 600; }
+li button { width: 46px; height: 46px; display: grid; place-items: center; flex: none; }
 </style>

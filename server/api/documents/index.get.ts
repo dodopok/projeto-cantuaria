@@ -14,7 +14,8 @@ export default defineEventHandler(async (event) => {
   const adminSupabase = useAdminSupabase()
 
   // Seleção otimizada para listagem pública
-  const optimizedSelect = 'id, title, slug, type, thumbnail_url, publication_year, language, created_at, has_markdown, views_count, authors(name), categories!inner(name, slug), tags(name)'
+  // O join só é obrigatório quando há filtro de categoria; sem isso, obras sem categoria sumiam da lista
+  const optimizedSelect = `id, title, slug, type, thumbnail_url, publication_year, language, created_at, has_markdown, views_count, authors(name), categories${category ? '!inner' : ''}(name, slug), tags(name)`
 
   let dbQuery = adminSupabase
     .from('documents')
@@ -30,29 +31,23 @@ export default defineEventHandler(async (event) => {
   }
 
   // Ordenação
-  if (search && !query.sort) {
-    // Se estiver pesquisando e não houver ordenação explícita, prioriza relevância
-    dbQuery = dbQuery.order('search_vector', { ascending: false })
-  } else {
-    // Mapeamento de ordenações
-    switch (sort) {
-      case 'oldest':
-        dbQuery = dbQuery.order('publication_year', { ascending: true, nullsFirst: false })
-        break
-      case 'newest':
-        dbQuery = dbQuery.order('publication_year', { ascending: false, nullsFirst: false })
-        break
-      case 'alpha':
-        dbQuery = dbQuery.order('title', { ascending: true })
-        break
-      case 'popular':
-        dbQuery = dbQuery.order('views_count', { ascending: false, nullsFirst: false })
-        break
-      case 'recent':
-      default:
-        dbQuery = dbQuery.order('created_at', { ascending: false })
-        break
-    }
+  switch (sort) {
+    case 'oldest':
+      dbQuery = dbQuery.order('publication_year', { ascending: true, nullsFirst: false })
+      break
+    case 'newest':
+      dbQuery = dbQuery.order('publication_year', { ascending: false, nullsFirst: false })
+      break
+    case 'alpha':
+      dbQuery = dbQuery.order('title', { ascending: true })
+      break
+    case 'popular':
+      dbQuery = dbQuery.order('views_count', { ascending: false, nullsFirst: false })
+      break
+    case 'recent':
+    default:
+      dbQuery = dbQuery.order('created_at', { ascending: false })
+      break
   }
 
   // Filtro de Categoria (via Slugs na tabela relacionada)
@@ -78,13 +73,15 @@ export default defineEventHandler(async (event) => {
 
   // Filtro de Idioma
   if (idioma) {
-    dbQuery = dbQuery.eq('language', idioma)
+    // O banco tem o mesmo idioma com nomes diferentes ("Inglês" e "English")
+    dbQuery = dbQuery.in('language', grafiasDoIdioma(idioma))
   }
 
   // Filtro de Século
   if (seculo) {
-    const startYear = parseInt(seculo) * 100 - 100
-    const endYear = parseInt(seculo) * 100 - 1
+    // Século XX = 1901 a 2000
+    const startYear = parseInt(seculo) * 100 - 99
+    const endYear = parseInt(seculo) * 100
     dbQuery = dbQuery.gte('publication_year', startYear).lte('publication_year', endYear)
   }
 
@@ -95,10 +92,7 @@ export default defineEventHandler(async (event) => {
 
   if (error) {
     console.error('[API GET Error]:', error)
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'Erro ao buscar documentos no servidor'
-    })
+    throw bancoForaDoAr(error)
   }
 
   return {

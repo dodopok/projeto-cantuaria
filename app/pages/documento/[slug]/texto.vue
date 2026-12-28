@@ -1,223 +1,219 @@
 <template>
-  <div v-if="pending" class="min-h-screen flex items-center justify-center bg-cantuaria-cream">
-    <LucideLoader2 class="w-12 h-12 animate-spin text-cantuaria-oxford/20" />
-  </div>
-
-  <div v-else-if="!document" class="min-h-screen flex flex-col items-center justify-center bg-cantuaria-cream p-6 text-center">
-    <LucideFileWarning class="w-16 h-16 text-cantuaria-oxford/10 mb-6" />
-    <h1 class="font-serif text-3xl text-cantuaria-oxford mb-4">Texto não disponível</h1>
-    <NuxtLink to="/biblioteca" class="px-8 py-3 bg-cantuaria-oxford text-white rounded-sm font-bold uppercase tracking-widest text-xs">Voltar para Biblioteca</NuxtLink>
-  </div>
-
-  <article v-else class="min-h-screen bg-cantuaria-cream pb-24">
-    <!-- Top Navigation / Progress Bar -->
-    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-cantuaria-charcoal/5 shadow-sm">
-      <div class="container mx-auto px-6 py-4 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-4 truncate">
-          <NuxtLink :to="`/documento/${document.slug}`" class="p-2 hover:bg-cantuaria-oxford/5 rounded-full transition-colors shrink-0" title="Voltar para detalhes">
-            <LucideArrowLeft class="w-5 h-5 text-cantuaria-oxford" />
-          </NuxtLink>
-          <div class="flex flex-col truncate">
-            <p class="font-serif text-sm md:text-base text-cantuaria-oxford truncate leading-tight">{{ document.title }}</p>
-            <span class="text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60">Versão integral em texto</span>
-          </div>
+  <div v-if="obra" class="leitura" :class="`papel-${papel}`">
+    <header class="leitura-topo">
+      <div class="faixa">
+        <NuxtLink :to="`/documento/${obra.slug}`" class="voltar"><UiIcone nome="volta" />Voltar</NuxtLink>
+        <div>
+          <a v-if="obra.pdf" class="chip" :href="obra.pdf" target="_blank" rel="noopener">PDF</a>
+          <button v-if="indice.length > 1" type="button" class="chip botao-indice" :aria-expanded="verIndice" @click="verIndice = !verIndice; verAjustes = false">Índice</button>
+          <button type="button" class="chip" :aria-expanded="verAjustes" aria-label="Ajustar a leitura" @click="verAjustes = !verAjustes; verIndice = false">Aa</button>
         </div>
-        
-        <div class="flex items-center gap-2 shrink-0">
-          <NuxtLink :to="`/documento/${document.slug}/pdf`" class="hidden sm:flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest font-bold text-cantuaria-oxford/70 hover:text-cantuaria-oxford transition-colors">
-            <LucideFileDown class="w-3.5 h-3.5" /> Ver PDF
-          </NuxtLink>
-          <button @click="share" aria-label="Compartilhar" class="p-2 text-cantuaria-oxford/60 hover:text-cantuaria-oxford transition-colors">
-            <LucideShare2 class="w-5 h-5" />
-          </button>
+      </div>
+      <div class="progresso" aria-hidden="true"><div :style="{ transform: `scaleX(${lido})` }" /></div>
+      <div v-if="verAjustes" class="faixa ajustes-lugar">
+        <div role="group" aria-label="Ajustes de leitura" class="ajustes">
+          <div><button type="button" class="chip" aria-label="Letra menor" @click="tamanho = Math.max(15, tamanho - 1)">A−</button><strong>{{ tamanho }}</strong><button type="button" class="chip" aria-label="Letra maior" @click="tamanho = Math.min(30, tamanho + 1)">A+</button></div>
+          <div><button v-for="p in PAPEIS" :key="p.id" type="button" class="papel" :class="`papel-${p.id}`" :aria-pressed="papel === p.id" @click="papel = p.id">{{ p.nome }}</button></div>
         </div>
       </div>
     </header>
 
-    <!-- Main Text Content -->
-    <main class="container mx-auto px-6 pt-12 md:pt-20">
-      <div class="max-w-3xl mx-auto bg-white shadow-2xl px-5 py-10 sm:p-10 md:p-24 min-h-[80vh]">
-        <!-- Title Section inside the paper -->
-        <div class="mb-12 pb-10 border-b border-cantuaria-oxford/10 text-center">
-          <h1 class="font-serif text-3xl md:text-5xl text-cantuaria-oxford mb-6 leading-tight">{{ document.title }}</h1>
-          <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-charcoal/70">
-            <NuxtLink v-for="author in document.authors" :key="author.id" :to="`/autores/${author.slug}`" class="hover:text-cantuaria-gold">{{ author.name }}</NuxtLink>
-            <span v-if="document.authors?.length" aria-hidden="true">•</span>
-            <span>{{ document.publication_year || 'Data desconhecida' }}</span>
-          </div>
-        </div>
+    <div class="faixa leitura-corpo" :class="{ 'sem-indice': indice.length < 2 }">
+      <nav v-if="indice.length > 1" aria-label="Índice do texto" class="indice" :class="{ aberto: verIndice }">
+        <strong class="titulo t3">Índice</strong>
+        <ol><li v-for="s in indice" :key="s.id" :class="`n${s.nivel}`"><a :href="`#${s.id}`" :aria-current="atual === s.id ? 'true' : undefined" @click="verIndice = false">{{ s.texto }}</a></li></ol>
+        <button type="button" class="chip so-celular" @click="verIndice = false">Fechar</button>
+      </nav>
 
-        <!-- Sobre esta obra: recolhível e fechado por padrão; o texto continua no HTML (leitores, buscadores e IAs) -->
-        <details v-if="document.summary" class="sobre-obra group mb-12 bg-cantuaria-cream/60 border-l-4 border-cantuaria-gold">
-          <summary class="flex items-center justify-between gap-4 cursor-pointer list-none p-5 md:px-6 min-h-[44px] text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-oxford">
-            <h2 class="m-0 font-sans text-xs">Sobre esta obra</h2>
-            <LucideChevronDown class="w-4 h-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div class="px-5 pb-5 md:px-6 md:pb-6">
-          <p class="font-serif text-lg leading-relaxed text-cantuaria-charcoal/90 whitespace-pre-line">{{ document.summary }}</p>
-          <p class="mt-4 text-sm text-cantuaria-charcoal/70 leading-relaxed">
-            Transcrição integral gerada por IA a partir do
-            <NuxtLink :to="`/documento/${document.slug}/pdf`" class="underline underline-offset-2 hover:text-cantuaria-oxford">PDF original</NuxtLink>.
-            Também disponível em <a :href="`/documento/${document.slug}/texto.md`" class="underline underline-offset-2 hover:text-cantuaria-oxford">Markdown</a>.
-          </p>
-          </div>
-        </details>
-
-        <!-- Rendered Markdown -->
-        <div class="prose-cantuaria" v-html="renderedMarkdown"></div>
-
-        <!-- Footer Section inside the paper -->
-        <footer class="mt-20 pt-12 border-t border-cantuaria-oxford/5 text-center space-y-6">
-          <div class="flex justify-center items-center gap-4">
-            <div class="h-px w-12 bg-cantuaria-gold/30"></div>
-            <LucideBookOpen class="w-5 h-5 text-cantuaria-gold/40" />
-            <div class="h-px w-12 bg-cantuaria-gold/30"></div>
-          </div>
-          <p class="text-xs uppercase tracking-[0.25em] font-bold text-cantuaria-charcoal/60">Projeto Cantuária • Biblioteca Digital Anglicana</p>
-          <OrdoPromo v-if="isLiturgicalWork(document)" variant="card" :slug="document.slug" class="text-left mt-10" />
+      <article :style="{ fontSize: `${tamanho}px` }">
+        <h1 class="titulo">{{ obra.titulo }}</h1>
+        <p class="ui autoria"><strong><template v-for="(a, i) in obra.autores" :key="a.slug">{{ i ? ', ' : '' }}<NuxtLink :to="`/autores/${a.slug}`">{{ a.nome }}</NuxtLink></template></strong>{{ obra.autores.length ? ', ' : '' }}{{ obra.ano || 'sem data' }}</p>
+        <p class="ui aviso">Transcrição feita por IA a partir do PDF, pode ter erros. <a v-if="obra.pdf" :href="obra.pdf" target="_blank" rel="noopener">Confira no original</a> antes de citar.</p>
+        <details v-if="doc?.summary" class="ui sobre"><summary>Sobre esta obra<UiIcone nome="mais" /></summary><p>{{ doc.summary }}</p></details>
+        <!-- eslint-disable-next-line vue/no-v-html : o HTML da transcrição é escapado antes -->
+        <div v-if="texto" class="prosa" :lang="codigoDoIdioma(obra.idioma)" v-html="texto" />
+        <p v-else class="ui">Esta obra só está em PDF. <a v-if="obra.pdf" :href="obra.pdf" target="_blank" rel="noopener">Abrir o PDF original</a>.</p>
+        <footer class="ui fim">
+          <NuxtLink class="btn btn-ouro" :to="`/documento/${obra.slug}`">Citar esta obra</NuxtLink>
+          <NuxtLink class="btn btn-linha" :to="temaUrl(obra.tema)">Mais sobre {{ TEMAS[obra.tema]!.nome.toLowerCase().replace('igreja', 'Igreja').replace('brasil', 'Brasil') }}</NuxtLink>
         </footer>
-      </div>
-    </main>
-
-    <!-- FAB Back to Top -->
-    <button 
-      @click="scrollToTop" 
-      aria-label="Voltar ao topo"
-      v-show="showScrollTop"
-      class="fixed bottom-8 right-8 p-4 bg-cantuaria-oxford text-white rounded-full shadow-2xl hover:bg-cantuaria-gold transition-all animate-in fade-in slide-in-from-bottom-4 duration-300 z-40"
-    >
-      <LucideChevronUp class="w-6 h-6" />
-    </button>
-  </article>
+        <OrdoPromo v-if="isLiturgicalWork(doc as any)" variant="card" :slug="obra.slug" class="ui" />
+      </article>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { 
-  ArrowLeft as LucideArrowLeft, 
-  Loader2 as LucideLoader2, 
-  FileWarning as LucideFileWarning,
-  Share2 as LucideShare2,
-  FileDown as LucideFileDown,
-  BookOpen as LucideBookOpen,
-  ChevronUp as LucideChevronUp,
-  ChevronDown as LucideChevronDown
-} from 'lucide-vue-next'
 import { Marked } from 'marked'
 
-// HTML cru vindo da transcrição é exibido como texto (nunca interpretado): evita XSS armazenado
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const md = new Marked({ renderer: { html: (token: any) => escapeHtml(token.text || '') } })
+definePageMeta({ layout: false })
 
-// O título da página já é o <h1>; os títulos da transcrição descem um nível (h1→h2 …)
-const shiftHeadings = (html: string) =>
-  html.replace(/<(\/?)h([1-5])(\s|>)/g, (_m, slash, level, rest) => `<${slash}h${Number(level) + 1}${rest}`)
-
-definePageMeta({
-  layout: false
-})
-
+const PAPEIS = [{ id: 'claro', nome: 'Claro' }, { id: 'papel', nome: 'Papel' }, { id: 'noite', nome: 'Noite' }] as const
 const route = useRoute()
-const showScrollTop = ref(false)
+const slug = String(route.params.slug)
 
-// SSR Fetch
-const { data: document, pending } = await useAsyncData(`document-text-${route.params.slug}`, () => 
-  $fetch(`/api/documents/${route.params.slug}`, {
-    params: { full: 'true' }
+const { data: doc, error } = await useAsyncData(`document-text-${slug}`, () => $fetch<any>(`/api/documents/${slug}`, { params: { full: 'true' } }))
+if (error.value) throw falhaDaPagina(error.value, 'Esta obra não está no acervo.')
+const obra = computed(() => (doc.value ? paraObra({ ...doc.value, has_markdown: doc.value.has_markdown ?? !!doc.value.content_markdown }) : null))
+
+// HTML cru vindo da transcrição é exibido como texto (nunca interpretado): evita XSS armazenado
+const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const enderecoSeguro = (h?: string | null) => (/^(https?:|mailto:|#|\/)/i.test((h || '').trim()) ? h!.trim().replace(/"/g, '&quot;') : null)
+
+const pronto = computed(() => {
+  const secoes: { id: string, texto: string, nivel: number }[] = []
+  if (!doc.value?.content_markdown) return { html: '', secoes }
+  let n = 0
+  const md = new Marked({
+    renderer: {
+      html: (t: any) => escapar(t.text || ''),
+      // O título da página já é o <h1>; os da transcrição descem um nível e ganham âncora
+      heading(this: any, t: any) {
+        const dentro = this.parser.parseInline(t.tokens)
+        const texto = dentro.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
+        const nivel = Math.min(6, t.depth + 1)
+        const id = `s${++n}`
+        if (texto && t.depth <= 3) secoes.push({ id, texto: cortar(texto, 90), nivel: t.depth })
+        return `<h${nivel} id="${id}">${dentro}</h${nivel}>\n`
+      },
+      link(this: any, t: any) {
+        const h = enderecoSeguro(t.href)
+        const dentro = this.parser.parseInline(t.tokens)
+        return h ? `<a href="${h}" rel="nofollow noopener">${dentro}</a>` : dentro
+      },
+      image: (t: any) => escapar(t.text || '')
+    }
   })
-)
-
-const renderedMarkdown = computed(() => {
-  if (!document.value?.content_markdown) return '<p class="text-center italic text-cantuaria-charcoal/40 py-20">Transcrição de texto não disponível para esta obra.</p>'
-  return shiftHeadings(md.parse(document.value.content_markdown) as string)
+  return { html: md.parse(doc.value.content_markdown) as string, secoes }
+})
+const texto = computed(() => pronto.value.html)
+const indice = computed(() => {
+  // Transcrições longas têm centenas de títulos: fica o nível mais alto que cabe em um índice
+  const s = pronto.value.secoes
+  if (s.length <= 40) return s
+  const altos = s.filter((x) => x.nivel <= 2)
+  return (altos.length <= 80 && altos.length > 1 ? altos : s.filter((x) => x.nivel === 1)).slice(0, 80)
 })
 
-useSeoMeta({
-  title: computed(() => document.value ? `${document.value.title} (texto integral) | Projeto Cantuária` : 'Texto | Projeto Cantuária'),
-  ogTitle: computed(() => document.value ? `${document.value.title} (texto integral) | Projeto Cantuária` : 'Texto | Projeto Cantuária'),
-  description: computed(() => document.value?.summary?.slice(0, 300) || 'Leitura integral em texto do acervo digital.'),
-  ogDescription: computed(() => document.value?.summary?.slice(0, 300) || 'Leitura integral em texto do acervo digital.'),
-  ogImage: computed(() => document.value?.thumbnail_url),
-  twitterCard: 'summary_large_image',
-  ogType: 'article'
-})
+const tamanho = ref(19)
+const papel = ref<typeof PAPEIS[number]['id']>('claro')
+const verAjustes = ref(false)
+const verIndice = ref(false)
+const lido = ref(0)
+const atual = ref('')
 
-// Dados estruturados: trilha de navegação + obra (com link para o texto em Markdown)
-useHead(() => {
-  if (!document.value) return {}
-  const d: any = document.value
-  const page = `${SITE_URL}/documento/${d.slug}`
-  return {
-    link: [{ rel: 'alternate', type: 'text/markdown', href: `${page}/texto.md`, title: 'Texto integral em Markdown' }],
-    script: [{
-      type: 'application/ld+json',
-      key: 'ld-texto',
-      innerHTML: JSON.stringify({
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Biblioteca', item: `${SITE_URL}/biblioteca` },
-              { '@type': 'ListItem', position: 2, name: d.title, item: page },
-              { '@type': 'ListItem', position: 3, name: 'Texto integral', item: `${page}/texto` }
-            ]
-          },
-          {
-            '@type': 'WebPage',
-            '@id': `${page}/texto`,
-            name: `${d.title} (texto integral)`,
-            inLanguage: 'pt-BR',
-            isPartOf: { '@id': `${SITE_URL}/#site` },
-            about: { '@id': `${page}#obra` },
-            description: d.summary || undefined
-          }
-        ]
-      })
-    }]
-  }
-})
-
-const scrollToTop = () => { window.scrollTo({ top: 0, behavior: 'smooth' }) }
-const handleScroll = () => { showScrollTop.value = window.scrollY > 500 }
-const share = () => { if (document.value && navigator.share) navigator.share({ title: document.value.title, url: window.location.href }) }
-
+let marcas: HTMLElement[] = []
+let quadro = 0
+const rolar = () => {
+  if (quadro) return
+  quadro = requestAnimationFrame(() => {
+    quadro = 0
+    const m = document.documentElement.scrollHeight - window.innerHeight
+    lido.value = m > 0 ? Math.min(1, window.scrollY / m) : 0
+    let a = ''
+    for (const x of marcas) { if (x.getBoundingClientRect().top < 140) a = x.id; else break }
+    atual.value = a
+  })
+}
 onMounted(() => {
-  window.addEventListener('scroll', handleScroll)
+  try {
+    const v = JSON.parse(localStorage.getItem('cantuaria-leitura') || '{}')
+    if (v.tamanho >= 15 && v.tamanho <= 30) tamanho.value = v.tamanho
+    if (PAPEIS.some((p) => p.id === v.papel)) papel.value = v.papel
+  } catch { /* sem ajuste salvo */ }
+  watch([tamanho, papel], () => { try { localStorage.setItem('cantuaria-leitura', JSON.stringify({ tamanho: tamanho.value, papel: papel.value })) } catch { /* navegação privada */ } })
+  marcas = indice.value.map((s) => document.getElementById(s.id)).filter((x): x is HTMLElement => !!x)
+  window.addEventListener('scroll', rolar, { passive: true })
+  rolar()
 })
+onUnmounted(() => { window.removeEventListener('scroll', rolar); cancelAnimationFrame(quadro) })
 
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
+const url = `${SITE_URL}/documento/${obra.value?.slug || slug}`
+const descricao = computed(() => cortar(doc.value?.summary, 160) || `Texto completo de ${obra.value?.titulo}, grátis.`)
+useSeoMeta({
+  title: () => `${obra.value?.titulo} (texto completo) | Projeto Cantuária`,
+  ogTitle: () => `${obra.value?.titulo} (texto completo)`,
+  description: descricao,
+  ogDescription: descricao,
+  ogImage: () => (doc.value?.thumbnail_url?.startsWith('http') ? doc.value.thumbnail_url : `${SITE_URL}/og-image.jpg`),
+  ogType: 'article',
+  twitterCard: 'summary_large_image',
+  robots: () => (texto.value ? 'index, follow' : 'noindex, follow')
 })
+useHead(() => (obra.value
+  ? {
+      link: texto.value ? [{ rel: 'alternate', type: 'text/markdown', href: `${url}/texto.md`, title: 'Texto integral em Markdown' }] : [],
+      script: [{
+        type: 'application/ld+json',
+        key: 'ld-texto',
+        innerHTML: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@graph': [
+            { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Acervo', item: `${SITE_URL}/biblioteca` }, { '@type': 'ListItem', position: 2, name: obra.value.titulo, item: url }, { '@type': 'ListItem', position: 3, name: 'Texto completo', item: `${url}/texto` }] },
+            { '@type': 'WebPage', '@id': `${url}/texto`, name: `${obra.value.titulo} (texto completo)`, inLanguage: codigoDoIdioma(obra.value.idioma), isPartOf: { '@id': `${SITE_URL}/#site` }, about: { '@id': `${url}#obra` }, description: doc.value?.summary || undefined }
+          ]
+        }).replace(/</g, '\\u003c')
+      }]
+    }
+  : {}))
 </script>
 
-<style lang="postcss">
-.sobre-obra > summary::-webkit-details-marker { display: none; }
-
-/* Reutilizando os estilos prose-cantuaria já definidos no componente pai para consistência */
-.prose-cantuaria {
-  @apply font-serif leading-relaxed text-cantuaria-charcoal;
-  
-  & h1 { @apply text-4xl md:text-5xl font-serif text-cantuaria-oxford mt-12 mb-8 leading-tight border-b border-cantuaria-oxford/5 pb-4; }
-  & h2 { @apply text-2xl md:text-3xl font-serif text-cantuaria-oxford mt-10 mb-6 leading-tight; }
-  & h3 { @apply text-xl md:text-2xl font-serif text-cantuaria-oxford mt-8 mb-4 font-bold; }
-  & h4 { @apply text-lg font-serif text-cantuaria-oxford mt-6 mb-3 font-bold italic; }
-  
-  & p { @apply mb-6 text-lg leading-[1.75] md:text-justify hyphens-auto; }
-  
-  & strong { @apply font-bold text-cantuaria-oxford; }
-  & em { @apply italic; }
-  
-  & blockquote {
-    @apply border-l-4 border-cantuaria-gold pl-6 py-2 my-10 italic text-cantuaria-charcoal/70 bg-cantuaria-gold/5;
-    & p { @apply mb-0; }
-  }
-  
-  & ul { @apply list-disc list-outside ml-6 mb-6 space-y-2; }
-  & ol { @apply list-decimal list-outside ml-6 mb-6 space-y-2; }
-  & li { @apply pl-2 text-base md:text-lg; }
-  
-  & hr { @apply border-t border-cantuaria-oxford/10 my-12 w-1/3 mx-auto; }
-  
-  & a { @apply text-cantuaria-gold underline hover:text-cantuaria-oxford transition-colors; }
+<style>
+.papel-claro { --f: #fff; --t: #171A2E; --l: #DCE1EA; --d: #1E2C5C; }
+.papel-papel { --f: #F3EBDC; --t: #2B1D12; --l: #DDD0B8; --d: #7A1E2E; }
+.papel-noite { --f: #171A2E; --t: #E9E8F4; --l: #34325F; --d: #D9A94E; }
+.leitura { background: var(--f); color: var(--t); min-height: 100dvh; transition: background .25s, color .25s; }
+.leitura .chip { background: transparent; color: inherit; border-color: currentColor; }
+.leitura .chip[aria-expanded=true] { background: var(--t); color: var(--f); }
+.leitura-topo { position: sticky; top: 0; z-index: 8; background: var(--f); }
+.leitura-topo > .faixa:first-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 66px; }
+.leitura-topo > .faixa:first-child > div { display: flex; gap: 8px; }
+.voltar { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; }
+.botao-indice { display: none; }
+.progresso { height: 5px; background: var(--l); }
+.progresso div { height: 5px; background: var(--d); transform-origin: left; }
+.ajustes-lugar { position: relative; }
+.ajustes { position: absolute; right: clamp(20px, 4vw, 48px); top: 10px; width: min(330px, calc(100% - 40px)); background: var(--f); border: 2px solid var(--t); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 14px; animation: sobe .2s; }
+.ajustes > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ajustes .chip { flex: 1; justify-content: center; }
+.papel { flex: 1; min-height: 52px; border-radius: 14px; border: 1px solid var(--t); background: var(--f); color: var(--t); font-weight: 700; }
+.papel[aria-pressed=true] { border: 3px solid var(--d); }
+.leitura-corpo { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); padding-block: 44px 96px; align-items: start; }
+.leitura-corpo.sem-indice { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.indice { position: sticky; top: 96px; max-height: calc(100dvh - 120px); overflow: auto; display: flex; flex-direction: column; gap: 10px; font-size: 16px; overscroll-behavior: contain; }
+.indice a { display: flex; align-items: center; min-height: 44px; padding: 6px 0 6px 12px; line-height: 1.3; font-weight: 600; border-left: 3px solid transparent; overflow-wrap: anywhere; }
+.indice a[aria-current] { border-color: var(--ouro); }
+.indice .n3 a { padding-left: 26px; font-weight: 500; }
+.leitura article { font-family: Literata, Georgia, serif; line-height: 1.65; width: 100%; max-width: 35em; min-width: 0; display: flex; flex-direction: column; gap: 1.1em; }
+.leitura h1.titulo { font-size: clamp(30px, 3.6vw, 46px); }
+.leitura .ui { font-family: 'Hanken Grotesk', sans-serif; font-size: 17px; line-height: 1.5; }
+.leitura .autoria { font-size: 18px; }
+.leitura article a:not(.btn) { text-decoration: underline; text-underline-offset: 3px; }
+.aviso { border-block: 2px solid; padding: 14px 0; font-size: 16px !important; }
+.sobre summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 700; }
+.sobre summary::-webkit-details-marker { display: none; }
+.sobre summary svg { transition: transform .2s; }
+.sobre[open] summary svg { transform: rotate(45deg); }
+.sobre p { white-space: pre-line; padding-bottom: 10px; }
+.prosa > * + * { margin-top: 1.1em; }
+.prosa { overflow-wrap: break-word; }
+.prosa h2, .prosa h3, .prosa h4, .prosa h5, .prosa h6 { font-family: Baskervville, Georgia, serif; font-weight: 600; line-height: 1.2; padding-top: .6em; scroll-margin-top: 80px; text-wrap: balance; }
+.prosa h2 { font-size: 1.6em; }
+.prosa h3 { font-size: 1.35em; }
+.prosa h4, .prosa h5, .prosa h6 { font-size: 1.12em; }
+.prosa ul { list-style: disc; padding-left: 1.2em; }
+.prosa ol { list-style: decimal; padding-left: 1.5em; }
+.prosa blockquote { border-left: 4px solid var(--ouro); padding-left: 1.1em; font-style: italic; }
+.prosa hr { border: 0; border-top: 1px solid var(--l); width: 40%; margin-inline: auto; }
+.prosa table { display: block; overflow-x: auto; border-collapse: collapse; font-size: .85em; }
+.prosa th, .prosa td { border: 1px solid var(--l); padding: 6px 10px; text-align: left; vertical-align: top; }
+.prosa pre { overflow-x: auto; }
+.fim { border-top: 2px solid; padding-top: 24px; display: flex; flex-wrap: wrap; gap: 10px; }
+.fim .btn { white-space: normal; text-align: center; }
+@media (max-width: 820px) {
+  .botao-indice { display: inline-flex; }
+  .leitura-corpo { grid-template-columns: minmax(0, 1fr); padding-top: 26px; }
+  .indice { display: none; }
+  .indice.aberto { display: flex; position: fixed; inset: auto 0 0; z-index: 20; background: var(--tinta); color: #fff; border-radius: 26px 26px 0 0; padding: 26px 22px max(28px, env(safe-area-inset-bottom)); max-height: 80dvh; animation: sobe .22s; }
 }
 </style>

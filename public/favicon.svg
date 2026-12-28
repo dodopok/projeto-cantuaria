@@ -1,16 +1,1 @@
-<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Fundo Oxford Blue com cantos levemente arredondados, igual ao header -->
-  <rect width="100" height="100" rx="12" fill="#002147"/>
-  
-  <!-- Letra C em fonte Serif (EB Garamond / Serif padrão do sistema) -->
-  <text 
-    x="50%" 
-    y="55%" 
-    dominant-baseline="middle" 
-    text-anchor="middle" 
-    font-family="EB Garamond, serif" 
-    font-size="65" 
-    fill="white" 
-    font-weight="normal"
-  >C</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 256 256"><rect x="-128" y="-128" width="256" height="256" rx="56" fill="#1E2C5C"/><g fill="#fff"><path d="M18.3 -8.2Q45.7 -5.5 74.9 -53.5A92 92 0 0 1 74.9 53.5Q45.7 5.5 18.3 8.2ZM8.2 18.3Q5.5 45.7 53.5 74.9A92 92 0 0 1 -53.5 74.9Q-5.5 45.7 -8.2 18.3ZM-18.3 8.2Q-45.7 5.5 -74.9 53.5A92 92 0 0 1 -74.9 -53.5Q-45.7 -5.5 -18.3 -8.2ZM-8.2 -18.3Q-5.5 -45.7 -53.5 -74.9A92 92 0 0 1 53.5 -74.9Q5.5 -45.7 8.2 -18.3Z"/><circle r="13"/></g></svg>

@@ -36,8 +36,7 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await dbQuery.maybeSingle()
 
   if (error) {
-    console.error(`[API GET] Erro no Supabase:`, error)
-    throw createError({ statusCode: 500, statusMessage: 'Erro interno ao consultar banco' })
+    throw bancoForaDoAr(error)
   }
 
   if (!data) {

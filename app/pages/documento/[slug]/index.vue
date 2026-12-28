@@ -1,430 +1,262 @@
 <template>
-  <NuxtLayout>
-    <div v-if="pending && !document" class="min-h-screen bg-cantuaria-cream">
-      <nav class="container mx-auto px-6 py-6 border-b border-cantuaria-oxford/5 flex justify-between items-center">
-        <div class="h-4 w-32 animate-skeleton"></div>
-        <div class="flex gap-6">
-          <div class="h-4 w-24 animate-skeleton"></div>
-          <div class="h-4 w-24 animate-skeleton"></div>
-        </div>
-      </nav>
-      <section class="container mx-auto px-6 py-12 md:py-24">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-24">
-          <div class="lg:col-span-4 space-y-8">
-            <div class="aspect-[3/4.5] w-full max-w-sm mx-auto lg:max-w-none animate-skeleton"></div>
-            <div class="grid grid-cols-2 gap-8">
-              <div class="space-y-2"><div class="h-3 w-12 animate-skeleton"></div><div class="h-6 w-20 animate-skeleton"></div></div>
-              <div class="space-y-2"><div class="h-3 w-12 animate-skeleton"></div><div class="h-6 w-20 animate-skeleton"></div></div>
-            </div>
-          </div>
-          <div class="lg:col-span-8 space-y-12">
-            <div class="space-y-4">
-              <div class="h-16 w-full animate-skeleton"></div>
-              <div class="h-16 w-2/3 animate-skeleton"></div>
-            </div>
-            <div class="flex gap-8 border-y border-cantuaria-oxford/10 py-8">
-              <div class="space-y-2"><div class="h-3 w-12 animate-skeleton"></div><div class="h-8 w-40 animate-skeleton"></div></div>
-            </div>
-            <div class="space-y-6">
-              <div class="h-4 w-full animate-skeleton"></div>
-              <div class="h-4 w-full animate-skeleton"></div>
-              <div class="h-4 w-4/5 animate-skeleton"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <div v-else-if="!document && !pending" class="min-h-screen bg-cantuaria-cream flex flex-col items-center justify-center text-center px-6">
-      <LucideBookX class="w-20 h-20 text-cantuaria-charcoal/10 mb-8" />
-      <h1 class="text-3xl md:text-4xl font-serif text-cantuaria-oxford mb-4">Obra não encontrada</h1>
-      <p class="text-cantuaria-charcoal/60 mb-10">Este documento pode ter sido removido ou o link está incorreto.</p>
-      <NuxtLink to="/biblioteca" class="btn-primary">Voltar para a Biblioteca</NuxtLink>
-    </div>
-
-    <div v-else-if="document" class="min-h-screen bg-cantuaria-cream">
-      <!-- Breadcrumbs & Actions -->
-      <nav class="container mx-auto px-6 py-4 md:py-6 border-b border-cantuaria-oxford/5 flex flex-wrap justify-between items-center gap-4 text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-charcoal/60">
-        <div class="flex items-center gap-3">
-          <NuxtLink to="/biblioteca" class="hover:text-cantuaria-oxford transition-colors">Biblioteca</NuxtLink>
-          <span class="w-1 h-1 rounded-full bg-cantuaria-gold/30"></span>
-          <span class="text-cantuaria-oxford">{{ document.type }}</span>
-        </div>
-        <div class="flex items-center gap-3 md:gap-4">
-          <button @click="share" class="flex items-center gap-2 transition-all px-3 py-2 md:px-4 md:py-2 rounded-sm border border-transparent md:border-cantuaria-oxford/10 md:bg-white md:hover:border-cantuaria-oxford md:hover:shadow-sm md:text-cantuaria-oxford group">
-            <LucideShare2 class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" /> 
-            <span class="hidden md:inline">Compartilhar</span>
-          </button>
-          <button @click="download" :disabled="downloading" class="flex items-center gap-2 transition-all px-3 py-2 md:px-4 md:py-2 rounded-sm border border-transparent md:border-cantuaria-oxford/10 md:bg-white md:hover:border-cantuaria-oxford md:hover:shadow-sm md:text-cantuaria-oxford disabled:opacity-50 group">
-            <LucideLoader2 v-if="downloading" class="w-3.5 h-3.5 animate-spin" />
-            <LucideDownload v-else class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" /> 
-            <span class="hidden md:inline">{{ downloading ? 'Baixando...' : 'Baixar PDF' }}</span>
-          </button>
-        </div>
-      </nav>
-
-      <!-- Main Content -->
-      <section class="container mx-auto px-6 py-6 md:py-10">
-        <div class="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-12 gap-y-6 lg:gap-y-8 lg:gap-x-24 items-start">
-          
-          <!-- Document Cover & Quick Stats -->
-          <div class="lg:col-span-4 lg:row-span-2 space-y-4">
-            <NuxtLink 
-              :to="`/documento/${document.slug}/pdf`"
-              class="relative block group shadow-2xl border border-cantuaria-charcoal/5 cursor-pointer overflow-hidden max-w-[180px] sm:max-w-xs mx-auto lg:max-w-none"
-            >
-              <img :src="document.thumbnail_url || 'https://images.unsplash.com/photo-1544640808-32ca72ac7f37?q=80&w=1000'" :alt="`Capa: ${document.title}`" fetchpriority="high" class="w-full aspect-[3/4.5] object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div class="absolute inset-0 bg-cantuaria-oxford/20 backdrop-blur-[1px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <div class="bg-white/90 px-6 py-3 rounded-sm shadow-xl">
-                  <span class="text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-oxford">Clique para Ler</span>
-                </div>
-              </div>
-            </NuxtLink>
-
-            <!-- Botão de Ação Mobile/Desktop -->
-            <div class="pt-2 space-y-3">
-              <NuxtLink :to="`/documento/${document.slug}/pdf`" class="w-full btn-primary py-4 px-8 text-center text-xs tracking-[0.2em] font-bold uppercase shadow-xl flex items-center justify-center gap-3 group">
-                <LucideBookOpen class="w-4 h-4" />
-                <span>Abrir Original (PDF)</span>
-              </NuxtLink>
-              <NuxtLink 
-                v-if="document.has_markdown"
-                :to="`/documento/${document.slug}/texto`" 
-                class="w-full block py-4 px-8 text-center text-xs tracking-[0.2em] font-bold uppercase border border-cantuaria-oxford/20 text-cantuaria-oxford hover:bg-cantuaria-oxford hover:text-white transition-all flex items-center justify-center gap-3"
-              >
-                <LucideFileText class="w-4 h-4" />
-                <span>Versão em Texto</span>
-              </NuxtLink>
-            </div>
-
-            <OrdoPromo v-if="isLiturgicalWork(document)" variant="card" :slug="document.slug" />
-
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 gap-6 md:gap-8 pt-8 border-t border-cantuaria-oxford/10">
-              <div>
-                <span class="block text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60 mb-1">Publicado em</span>
-                <span class="font-serif text-lg text-cantuaria-oxford italic leading-tight">{{ document.publication_year || 'Séc. XIX' }}</span>
-              </div>
-              <div>
-                <span class="block text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60 mb-1">Idioma</span>
-                <span class="font-sans text-xs font-bold text-cantuaria-oxford uppercase tracking-widest">{{ document.language }}</span>
-              </div>
-              <div>
-                <span class="block text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60 mb-1">Tipo</span>
-                <span class="font-sans text-xs font-bold text-cantuaria-oxford uppercase tracking-widest">{{ document.type }}</span>
-              </div>
-              <div v-if="document.categories?.name">
-                <span class="block text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60 mb-1">Categoria</span>
-                <NuxtLink :to="{ path: '/biblioteca', query: { categoria: document.categories.slug } }" class="font-sans text-xs font-bold text-cantuaria-oxford uppercase tracking-widest underline-offset-4 hover:underline hover:text-cantuaria-gold">{{ document.categories.name }}</NuxtLink>
-              </div>
-            </div>
-
-            <!-- Botão de Remoção Discreto -->
-            <div class="pt-12 mt-12 border-t border-cantuaria-oxford/5">
-              <button @click="showRemovalModal = true" class="flex items-center gap-2 text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60 hover:text-cantuaria-crimson transition-colors">
-                <LucideAlertCircle class="w-3 h-3" />
-                <span>Solicitar remoção desta obra</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Título e autoria: no celular vem antes da capa -->
-          <div class="lg:col-span-8 order-first lg:order-none">
-            <div>
-              <h1 class="text-[1.75rem] md:text-6xl lg:text-7xl font-serif text-cantuaria-oxford leading-[1.15] tracking-tight mb-3 lg:mb-6 text-balance">
-                {{ document.title }}
-              </h1>
-              
-              <div class="flex flex-col gap-3 lg:gap-6 lg:mb-8 lg:pb-8 lg:border-b border-cantuaria-oxford/10">
-                <!-- Celular: autores numa linha só -->
-                <p v-if="document.authors?.length" class="lg:hidden font-serif text-lg text-cantuaria-oxford leading-snug">
-                  <span class="text-cantuaria-charcoal/60 text-base">por </span>
-                  <template v-for="(author, i) in document.authors" :key="author.id">
-                    <NuxtLink :to="`/autores/${author.slug}`" class="hover:text-cantuaria-gold underline-offset-4 hover:underline">{{ author.name }}</NuxtLink><span v-if="i < document.authors.length - 1">, </span>
-                  </template>
-                </p>
-                <div class="hidden lg:flex flex-wrap items-center gap-6">
-                  <div v-for="author in document.authors" :key="author.id" class="flex flex-col">
-                    <span class="text-[11px] uppercase tracking-widest font-bold text-cantuaria-charcoal/60 mb-1">Autor</span>
-                    <NuxtLink :to="`/autores/${author.slug}`" class="font-serif text-xl text-cantuaria-oxford leading-none hover:text-cantuaria-gold underline-offset-4 hover:underline">{{ author.name }}</NuxtLink>
-                  </div>
-                </div>
-
-                <!-- Tags do Documento: no celular uma linha só, com rolagem horizontal sem barra -->
-                <div v-if="document.tags && document.tags.length > 0" class="no-scrollbar -mx-6 px-6 lg:mx-0 lg:px-0 flex flex-nowrap lg:flex-wrap gap-2 overflow-x-auto lg:overflow-visible">
-                  <span 
-                    v-for="tag in document.tags" 
-                    :key="tag.id"
-                    class="shrink-0 whitespace-nowrap px-3 py-1 bg-cantuaria-gold/5 border border-cantuaria-gold/10 text-cantuaria-gold text-[11px] uppercase tracking-widest font-bold rounded-full"
-                  >
-                    {{ tag.name }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Resumo e início do texto -->
-          <div class="lg:col-span-8">
-            <div>
-              <div class="max-w-none">
-                <p class="text-lg md:text-xl leading-relaxed text-cantuaria-charcoal/85 font-serif italic mb-10 whitespace-pre-line">
-                  {{ document.summary }}
-                </p>
-                <div class="h-px w-20 bg-cantuaria-gold/30 mb-10"></div>
-                <!-- Início do texto, renderizado no servidor (indexação e prévia da leitura) -->
-                <div v-if="document.excerpt" class="relative">
-                  <h2 class="text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-charcoal/70 mb-4">Início do texto</h2>
-                  <p class="font-serif text-base md:text-lg leading-relaxed text-cantuaria-charcoal/80 whitespace-pre-line">{{ document.excerpt }}</p>
-                  <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-cantuaria-cream to-transparent pointer-events-none"></div>
-                </div>
-                <div v-if="document.has_markdown" class="mt-8 flex flex-wrap gap-4">
-                  <NuxtLink :to="`/documento/${document.slug}/texto`" class="text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-gold hover:text-cantuaria-oxford transition-colors flex items-center gap-2 group">
-                    Ler versão em texto completo <LucideArrowRight class="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                  </NuxtLink>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Removal Request Modal -->
-    <Teleport to="body">
-      <div v-if="showRemovalModal" class="fixed inset-0 z-[9999] bg-cantuaria-oxford/90 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md p-8 md:p-10 shadow-2xl relative animate-fade-in">
-          <button @click="showRemovalModal = false" class="absolute top-4 right-4 p-2 text-cantuaria-charcoal/60 hover:text-cantuaria-oxford transition-colors">
-            <LucideX class="w-5 h-5" />
-          </button>
-          
-          <h3 class="font-serif text-2xl text-cantuaria-oxford mb-2">Solicitar Remoção</h3>
-          <p class="text-xs text-cantuaria-charcoal/60 mb-8 leading-relaxed">
-            Se você é o detentor dos direitos desta obra ou encontrou conteúdo inadequado, por favor informe os dados abaixo para nossa análise.
-          </p>
-
-          <form @submit.prevent="submitRemovalRequest" class="space-y-6">
-            <div class="space-y-1">
-              <label class="text-xs uppercase tracking-widest font-bold text-cantuaria-charcoal/60">Seu Nome</label>
-              <input v-model="removalForm.name" type="text" required class="w-full border-b border-cantuaria-charcoal/10 py-2 focus:outline-none focus:border-cantuaria-gold text-sm bg-transparent" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs uppercase tracking-widest font-bold text-cantuaria-charcoal/60">E-mail de Contato</label>
-              <input v-model="removalForm.email" type="email" required class="w-full border-b border-cantuaria-charcoal/10 py-2 focus:outline-none focus:border-cantuaria-gold text-sm bg-transparent" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs uppercase tracking-widest font-bold text-cantuaria-charcoal/60">Motivo da Solicitação</label>
-              <textarea v-model="removalForm.reason" required rows="4" class="w-full border border-cantuaria-charcoal/10 p-3 focus:outline-none focus:border-cantuaria-gold text-sm leading-relaxed bg-cantuaria-cream/10 resize-none"></textarea>
-            </div>
-
-            <div class="pt-4">
-              <button 
-                type="submit" 
-                :disabled="submittingRemoval"
-                class="w-full py-4 bg-cantuaria-oxford text-white text-xs uppercase tracking-[0.2em] font-bold hover:bg-cantuaria-oxford/90 transition-all disabled:opacity-50"
-              >
-                <LucideLoader2 v-if="submittingRemoval" class="w-4 h-4 animate-spin mx-auto" />
-                <span v-else>Enviar Solicitação</span>
-              </button>
-            </div>
-          </form>
-        </div>
+  <NuxtLayout :barra="false">
+    <div v-if="obra" class="faixa obra">
+      <div class="lateral so-mesa">
+        <a v-if="obra.pdf" :href="obra.pdf" target="_blank" rel="noopener" class="folha" :class="{ 'so-capa': !imagem && !comeco }" :aria-label="`Abrir o PDF de ${obra.titulo}`">
+          <img v-if="imagem" ref="folhaImg" :src="imagem" :alt="`Primeira página de ${obra.titulo}`" loading="lazy" @error="semImagem = true">
+          <span v-else-if="comeco" class="folha-texto"><strong>{{ obra.titulo }}</strong><span>{{ comeco }}</span></span>
+          <ObraCapa v-else :obra="obra" />
+          <span class="folha-botao"><span class="btn btn-tinta"><UiIcone nome="pdf" />Abrir PDF</span></span>
+        </a>
+        <ObraCapa v-else :obra="obra" />
       </div>
-    </Teleport>
+
+      <div class="principal">
+        <nav aria-label="Você está em" class="trilha"><NuxtLink to="/biblioteca" class="ligacao">Acervo</NuxtLink><span aria-hidden="true">/</span><NuxtLink :to="temaUrl(obra.tema)"><span><TemaIcone :tema="obra.tema" /></span><span class="ligacao">{{ tema.nome }}</span></NuxtLink></nav>
+        <h1 class="titulo">{{ obra.titulo }}</h1>
+        <p class="autoria"><template v-for="(a, i) in obra.autores" :key="a.slug">{{ i === 0 ? '' : i === obra.autores.length - 1 ? ' e ' : ', ' }}<NuxtLink :to="`/autores/${enderecoDoAutor(a.slug)}`" class="ligacao">{{ a.nome }}</NuxtLink></template>{{ obra.autores.length ? ', ' : '' }}{{ obra.ano || 'sem data' }}</p>
+
+        <div ref="acoes" class="acoes">
+          <a v-if="obra.pdf" class="btn btn-ouro grande" :href="obra.pdf" target="_blank" rel="noopener"><UiIcone nome="pdf" />Abrir PDF</a>
+          <NuxtLink v-if="obra.texto" class="btn btn-linha" :to="`/documento/${obra.slug}/texto`">Ler o texto</NuxtLink>
+          <BotaoGuardar :slug="obra.slug" :titulo="obra.titulo" grande />
+        </div>
+        <p class="miudo">Grátis e sem cadastro. O PDF abre em outra aba.
+          <template v-if="obra.pdf"><button type="button" class="ligacao" :disabled="baixando" @click="baixar">{{ baixando ? 'Baixando…' : 'Baixar o arquivo' }}</button></template><template v-if="podeEnviar"> · <button type="button" class="ligacao" @click="enviar">Compartilhar</button></template>
+        </p>
+
+        <section class="bloco">
+          <h2 class="titulo t3">Do que trata</h2>
+          <p v-for="(p, i) in resumo" :key="i" :class="{ fora: i > 0 && !tudo }">{{ p }}</p>
+          <button v-if="resumo.length > 1 && !tudo" type="button" class="chip" @click="tudo = true">Ler o resumo inteiro</button>
+        </section>
+
+        <dl class="ficha"><div v-for="l in ficha" :key="l[0]"><dt>{{ l[0] }}</dt><dd>{{ l[1] }}</dd></div></dl>
+
+        <section v-if="comeco" class="bloco">
+          <h2 class="titulo t3">Como começa</h2>
+          <p class="trecho">{{ comeco }}</p>
+          <NuxtLink class="chip" :to="`/documento/${obra.slug}/texto`">Continuar lendo<UiIcone nome="seta" :tamanho="18" /></NuxtLink>
+        </section>
+
+        <section class="painel">
+          <h2 class="titulo t3">Citar</h2>
+          <div role="group" aria-label="Formato" class="opcoes"><button v-for="x in FORMATOS" :key="x" type="button" class="chip" :aria-pressed="formato === x" @click="formato = x">{{ x }}</button></div>
+          <p class="citacao">{{ citacao }}</p>
+          <button type="button" class="btn btn-tinta" aria-live="polite" @click="copiar(citacao, 'citacao')">{{ copiado === 'citacao' ? 'Copiado ✓' : 'Copiar citação' }}</button>
+        </section>
+
+        <section class="painel contorno">
+          <h2 class="titulo t3">Perguntar a uma IA</h2>
+          <p>A pergunta já vai com o endereço desta obra, para a resposta citar a fonte.</p>
+          <div class="opcoes">
+            <a class="chip" :href="`https://claude.ai/new?q=${encodeURIComponent(pergunta)}`" target="_blank" rel="noopener">Claude</a>
+            <a class="chip" :href="`https://chatgpt.com/?q=${encodeURIComponent(pergunta)}`" target="_blank" rel="noopener">ChatGPT</a>
+            <button type="button" class="chip" aria-live="polite" @click="copiar(pergunta, 'pergunta')">{{ copiado === 'pergunta' ? 'Copiada ✓' : 'Copiar pergunta' }}</button>
+            <a v-if="obra.texto" class="chip" :href="`/documento/${obra.slug}/texto.md`">Texto em Markdown</a>
+          </div>
+        </section>
+
+        <OrdoPromo v-if="isLiturgicalWork(doc as any)" variant="card" :slug="obra.slug" />
+        <div class="miudo"><PedidoRemocao :id="(doc as any).id" /></div>
+      </div>
+    </div>
+
+    <section v-if="extra?.obras.length" class="fundo-nevoa"><div class="faixa secao"><h2 class="titulo t2">Continue por aqui</h2><div class="grade grade-desliza"><ObraCartao v-for="o in extra.obras" :key="o.slug" :obra="o" /></div></div></section>
+
+    <div v-if="obra && rolou" class="acoes-fixas so-celular">
+      <a v-if="obra.pdf" class="btn btn-ouro" :href="obra.pdf" target="_blank" rel="noopener"><UiIcone nome="pdf" />Abrir PDF</a>
+      <NuxtLink v-if="obra.texto" class="btn btn-linha" :to="`/documento/${obra.slug}/texto`">Ler o texto</NuxtLink>
+    </div>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import {
-  Share2 as LucideShare2,
-  Download as LucideDownload,
-  BookOpen as LucideBookOpen,
-  Loader2 as LucideLoader2,
-  BookX as LucideBookX,
-  X as LucideX,
-  AlertCircle as LucideAlertCircle,
-  ArrowRight as LucideArrowRight,
-  FileText as LucideFileText
-} from 'lucide-vue-next'
-import { useScrollLock } from '@vueuse/core'
+import { useIntersectionObserver } from '@vueuse/core'
 
 const route = useRoute()
-const downloading = ref(false)
+const slug = String(route.params.slug)
 
-// SSR Fetch
-const { data: document, pending } = await useAsyncData(`document-${route.params.slug}`, () => 
-  $fetch(`/api/documents/${route.params.slug}`)
-)
+const [{ data: doc, error }, { data: extra }] = await Promise.all([
+  useAsyncData(`document-${slug}`, () => $fetch<any>(`/api/documents/${slug}`)),
+  useAsyncData(`relacionadas-${slug}`, () => $fetch('/api/relacionadas', { query: { slug } }).catch(() => ({ obras: [] as Obra[], autores: {} as Record<string, string> })))
+])
+// "Não existe" (404) e "banco fora do ar" (503) são coisas diferentes
+if (error.value) throw falhaDaPagina(error.value, 'Esta obra não está no acervo.')
 
-// SEO Metadata
+const obra = computed(() => (doc.value ? paraObra(doc.value) : null))
+const tema = computed(() => TEMAS[obra.value?.tema ?? TEMA_TEOLOGIA]!)
+const enderecoDoAutor = (s: string) => extra.value?.autores?.[s] || s
+const url = `${SITE_URL}/documento/${obra.value?.slug || slug}`
+
+const semImagem = ref(false)
+const folhaImg = ref<HTMLImageElement | null>(null)
+const imagem = computed(() => (!semImagem.value && doc.value?.thumbnail_url?.startsWith('http') ? doc.value.thumbnail_url as string : null))
+const comeco = computed(() => cortar((doc.value?.excerpt || '').replace(/([.…_-]\s*){5,}/g, '… '), 700))
+const resumo = computed(() => {
+  const p = (doc.value?.summary || '').split(/\n\s*\n/).map((x: string) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  return p.length ? p : ['Esta obra ainda não tem resumo. Abra o PDF para conhecer.']
+})
+const tudo = ref(false)
+const ficha = computed(() => obra.value
+  ? [['Tipo', tipoNome(obra.value.tipo)], ['Idioma', obra.value.idioma], ['Formatos', [obra.value.pdf && 'PDF', obra.value.texto && 'texto'].filter(Boolean).join(' e ')], ['Ano', String(obra.value.ano || 'sem data')], ['Assuntos', obra.value.assuntos]].filter((l) => l[1])
+  : [])
+
+// Citação e pergunta para IA
+const formato = ref<FormatoDaCitacao>('ABNT')
+const hoje = useState('hoje', () => new Date().toISOString())
+onMounted(() => { hoje.value = new Date().toISOString() })
+const citacao = computed(() => (obra.value ? citar(obra.value, formato.value, url, new Date(hoje.value)) : ''))
+const pergunta = computed(() => `Leia ${obra.value?.texto ? `${url}/texto.md` : url} e me explique os pontos principais. Cite a obra e o link do Projeto Cantuária.`)
+const copiado = ref('')
+let apagar: ReturnType<typeof setTimeout> | undefined
+const copiar = async (t: string, qual: string) => {
+  try { await navigator.clipboard.writeText(t) } catch { return }
+  copiado.value = qual
+  clearTimeout(apagar)
+  apagar = setTimeout(() => { copiado.value = '' }, 2500)
+}
+watch(formato, () => { copiado.value = '' })
+
+const baixando = ref(false)
+const baixar = async () => {
+  if (!obra.value?.pdf) return
+  baixando.value = true
+  try {
+    const resposta = await fetch(obra.value.pdf)
+    if (!resposta.ok) throw new Error(String(resposta.status))
+    const endereco = URL.createObjectURL(await resposta.blob())
+    const a = document.createElement('a')
+    a.href = endereco
+    a.download = `${obra.value.titulo.replace(/[\\/:*?"<>|]+/g, ' ')}.pdf`
+    a.click()
+    URL.revokeObjectURL(endereco)
+  } catch { window.open(obra.value.pdf, '_blank', 'noopener') } finally { baixando.value = false }
+}
+const podeEnviar = ref(false)
+const enviar = () => navigator.share({ title: obra.value?.titulo, url }).catch(() => {})
+
+// No celular, os botões principais acompanham a leitura quando saem da tela
+const acoes = ref<HTMLElement | null>(null)
+const rolou = ref(false)
+useIntersectionObserver(acoes, ([e]) => { if (e) rolou.value = !e.isIntersecting && e.boundingClientRect.top < 0 })
+
+onMounted(() => {
+  podeEnviar.value = !!navigator.share
+  // A imagem pode ter falhado antes de a página ficar interativa
+  if (folhaImg.value?.complete && !folhaImg.value.naturalWidth) semImagem.value = true
+  if (doc.value?.id) $fetch('/api/documents/view', { method: 'POST', body: { id: doc.value.id } }).catch(() => {})
+})
+onUnmounted(() => clearTimeout(apagar))
+
+const descricao = computed(() => cortar(doc.value?.summary, 160) || `${obra.value?.titulo}: leia em PDF ou texto, grátis, na biblioteca anglicana em português.`)
 useSeoMeta({
-  title: computed(() => document.value ? `${document.value.title} | Projeto Cantuária` : 'Obra | Projeto Cantuária'),
-  ogTitle: computed(() => document.value ? `${document.value.title} | Projeto Cantuária` : 'Obra | Projeto Cantuária'),
-  description: computed(() => document.value?.summary?.slice(0, 300) || 'Obra histórica da tradição anglicana disponível na Biblioteca Digital Cantuária.'),
-  ogDescription: computed(() => document.value?.summary || 'Obra histórica da tradição anglicana disponível na Biblioteca Digital Cantuária.'),
-  ogImage: computed(() => document.value?.thumbnail_url),
+  title: () => `${obra.value?.titulo}${obra.value?.ano && !obra.value.titulo.includes(String(obra.value.ano)) ? ` (${obra.value.ano})` : ''} | Projeto Cantuária`,
+  ogTitle: () => obra.value?.titulo,
+  description: descricao,
+  ogDescription: descricao,
+  ogImage: () => imagem.value || `${SITE_URL}/og-image.jpg`,
+  ogType: 'article',
   twitterCard: 'summary_large_image',
-  twitterTitle: computed(() => document.value?.title),
-  twitterDescription: computed(() => document.value?.summary)
+  twitterTitle: () => obra.value?.titulo,
+  twitterDescription: descricao
 })
 
-// Dados estruturados (Schema.org): obra + trilha de navegação
+// Dados estruturados: obra, trilha e etiquetas do Google Acadêmico
 useHead(() => {
-  if (!document.value) return {}
-  const d: any = document.value
-  const url = `${SITE_URL}/documento/${d.slug}`
-
-  const typeMap: Record<string, string> = {
-    Livro: 'Book',
-    LOC: 'Book',
-    Revista: 'PublicationIssue',
-    Artigo: 'ScholarlyArticle',
-    Documento: 'ArchiveComponent',
-    Foto: 'Photograph'
-  }
-  const schemaType = typeMap[d.type] || 'CreativeWork'
-
-  const work: Record<string, any> = {
-    '@type': schemaType,
+  const o = obra.value
+  if (!o) return {}
+  const tipos: Record<TipoSlug, string> = { 'livro-de-oracao': 'Book', livro: 'Book', artigo: 'ScholarlyArticle', jornal: 'PublicationIssue', documento: 'ArchiveComponent' }
+  const work = {
+    '@type': tipos[o.tipo],
     '@id': `${url}#obra`,
-    name: d.title,
-    headline: d.title,
+    name: o.titulo,
+    headline: o.titulo,
     url,
-    author: (d.authors || []).map((a: any) => ({ '@type': 'Person', name: a.name, url: `${SITE_URL}/autores/${a.slug}` })),
-    datePublished: d.publication_year ? String(d.publication_year) : undefined,
-    inLanguage: d.language === 'Português' ? 'pt' : d.language,
-    description: d.summary || undefined,
-    genre: d.categories?.name || undefined,
-    keywords: (d.tags || []).map((t: any) => t.name).join(', ') || undefined,
-    image: d.thumbnail_url?.startsWith('http') ? d.thumbnail_url : undefined,
+    author: o.autores.map((a) => ({ '@type': 'Person', name: autorBase(a.nome), url: `${SITE_URL}/autores/${enderecoDoAutor(a.slug)}` })),
+    datePublished: o.ano ? String(o.ano) : undefined,
+    inLanguage: codigoDoIdioma(o.idioma),
+    description: doc.value?.summary || undefined,
+    genre: tema.value.nome,
+    keywords: o.assuntos || undefined,
+    image: imagem.value || undefined,
     isAccessibleForFree: true,
-    encoding: d.file_url ? { '@type': 'MediaObject', contentUrl: d.file_url, encodingFormat: 'application/pdf' } : undefined,
-    subjectOf: d.has_markdown ? { '@type': 'WebPage', url: `${url}/texto`, name: `${d.title} (texto integral)` } : undefined,
-    holdingArchive: schemaType === 'ArchiveComponent' ? { '@id': `${SITE_URL}/#organizacao` } : undefined,
+    encoding: o.pdf ? { '@type': 'MediaObject', contentUrl: o.pdf, encodingFormat: 'application/pdf' } : undefined,
+    subjectOf: o.texto ? { '@type': 'WebPage', url: `${url}/texto`, name: `${o.titulo} (texto integral)` } : undefined,
+    isPartOf: o.tipo === 'jornal' && /estandarte/i.test(o.titulo) ? { '@type': 'Periodical', name: 'O Estandarte Christão', url: `${SITE_URL}/publicacao/estandarte-cristao` } : undefined,
+    holdingArchive: tipos[o.tipo] === 'ArchiveComponent' ? { '@id': `${SITE_URL}/#organizacao` } : undefined,
     provider: { '@id': `${SITE_URL}/#organizacao` },
     mainEntityOfPage: url
   }
-
   return {
+    meta: [
+      { name: 'citation_title', content: o.titulo },
+      ...o.autores.map((a) => ({ name: 'citation_author', content: autorBase(a.nome), key: `autor-${a.slug}` })),
+      ...(o.ano ? [{ name: 'citation_publication_date', content: String(o.ano) }] : []),
+      ...(o.pdf ? [{ name: 'citation_pdf_url', content: o.pdf }] : []),
+      { name: 'citation_language', content: codigoDoIdioma(o.idioma) }
+    ],
+    link: o.texto ? [{ rel: 'alternate', type: 'text/markdown', href: `${url}/texto.md`, title: 'Texto integral em Markdown' }] : [],
     script: [{
       type: 'application/ld+json',
       key: 'ld-obra',
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
-        '@graph': [
-          work,
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Biblioteca', item: `${SITE_URL}/biblioteca` },
-              ...(d.categories?.name ? [{ '@type': 'ListItem', position: 2, name: d.categories.name, item: `${SITE_URL}/biblioteca?categoria=${d.categories.slug}` }] : []),
-              { '@type': 'ListItem', position: d.categories?.name ? 3 : 2, name: d.title, item: url }
-            ]
-          }
-        ]
-      })
+        '@graph': [work, {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Acervo', item: `${SITE_URL}/biblioteca` },
+            { '@type': 'ListItem', position: 2, name: tema.value.nome, item: `${SITE_URL}${temaUrl(o.tema)}` },
+            { '@type': 'ListItem', position: 3, name: o.titulo, item: url }
+          ]
+        }]
+      }).replace(/</g, '\\u003c')
     }]
-  }
-})
-
-// Remoção
-const showRemovalModal = ref(false)
-const submittingRemoval = ref(false)
-const removalForm = ref({
-  name: '',
-  email: '',
-  reason: ''
-})
-
-// Bloqueia o scroll do body quando o modal está aberto
-const isLocked = useScrollLock(process.client ? window.document.body : null)
-watch(showRemovalModal, (m) => {
-  isLocked.value = m
-})
-
-const submitRemovalRequest = async () => {
-  if (!document.value) return
-  submittingRemoval.value = true
-  try {
-    await $fetch('/api/documents/request-removal', {
-      method: 'POST',
-      body: {
-        documentId: document.value.id,
-        ...removalForm.value
-      }
-    })
-    alert('Solicitação enviada com sucesso. Nossa equipe analisará o pedido.')
-    showRemovalModal.value = false
-    removalForm.value = { name: '', email: '', reason: '' }
-  } catch (err) {
-    alert('Erro ao enviar solicitação. Por favor, tente novamente mais tarde.')
-  } finally {
-    submittingRemoval.value = false
-  }
-}
-
-const download = async () => {
-  if (!document.value?.file_url) return
-  downloading.value = true
-  try {
-    const response = await fetch(document.value.file_url)
-    const blob = await response.blob()
-    const url = window.URL.createObjectURL(blob)
-    const link = window.document.createElement('a')
-    link.href = url
-    link.download = `${document.value.title}.pdf`
-    window.document.body.appendChild(link)
-    link.click()
-    window.document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
-  } catch (err) {
-    console.error('Erro ao baixar:', err)
-    window.open(document.value.file_url, '_blank')
-  } finally {
-    downloading.value = false
-  }
-}
-
-const share = () => { if (document.value && navigator.share) navigator.share({ title: document.value.title, url: window.location.href }) }
-
-// Incrementar visualizações (Apenas no cliente)
-onMounted(() => {
-  if (document.value?.id) {
-    $fetch('/api/documents/view', {
-      method: 'POST',
-      body: { id: document.value.id }
-    }).catch(err => console.error('Erro ao registrar view:', err))
   }
 })
 </script>
 
-<style lang="postcss">
-.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-
-.prose-cantuaria {
-  @apply font-serif leading-relaxed text-cantuaria-charcoal;
-  
-  & h1 { @apply text-4xl md:text-5xl font-serif text-cantuaria-oxford mt-12 mb-8 leading-tight border-b border-cantuaria-oxford/5 pb-4; }
-  & h2 { @apply text-2xl md:text-3xl font-serif text-cantuaria-oxford mt-10 mb-6 leading-tight; }
-  & h3 { @apply text-xl md:text-2xl font-serif text-cantuaria-oxford mt-8 mb-4 font-bold; }
-  & h4 { @apply text-lg font-serif text-cantuaria-oxford mt-6 mb-3 font-bold italic; }
-  
-  & p { @apply mb-6 text-base md:text-lg text-justify; }
-  
-  & strong { @apply font-bold text-cantuaria-oxford; }
-  & em { @apply italic; }
-  
-  & blockquote {
-    @apply border-l-4 border-cantuaria-gold pl-6 py-2 my-10 italic text-cantuaria-charcoal/70 bg-cantuaria-gold/5;
-    & p { @apply mb-0; }
-  }
-  
-  & ul { @apply list-disc list-outside ml-6 mb-6 space-y-2; }
-  & ol { @apply list-decimal list-outside ml-6 mb-6 space-y-2; }
-  & li { @apply pl-2 text-base md:text-lg; }
-  
-  & hr { @apply border-t border-cantuaria-oxford/10 my-12 w-1/3 mx-auto; }
-  
-  & a { @apply text-cantuaria-gold underline hover:text-cantuaria-oxford transition-colors; }
+<style scoped>
+.obra { display: grid; grid-template-columns: minmax(260px, 400px) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); padding-block: 36px 64px; align-items: start; }
+.lateral { position: sticky; top: 24px; }
+.folha { display: block; position: relative; aspect-ratio: 210 / 290; overflow: hidden; background: #fff; border: 1px solid #C9CFDB; box-shadow: 0 22px 44px -26px rgba(23, 26, 46, .6); transition: transform .3s var(--mola); }
+.folha:hover { transform: translateY(-4px); }
+.folha:active { transform: scale(.985); }
+.folha.so-capa { aspect-ratio: auto; overflow: visible; border: 0; box-shadow: none; }
+.folha > img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.folha-texto { position: absolute; inset: 0; padding: 11% 11% 0; font-family: Literata, Georgia, serif; font-size: 13.5px; line-height: 1.55; display: flex; flex-direction: column; gap: .9em; }
+.folha-texto strong { font-size: 1.25em; line-height: 1.25; }
+.folha-botao { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 0 26px; display: flex; justify-content: center; background: linear-gradient(rgba(255, 255, 255, 0), #fff 62%); }
+.so-capa .folha-botao { background: none; position: static; padding: 20px 0 0; }
+.principal { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.trilha a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.trilha a:last-child > span:first-child { width: 34px; }
+h1.titulo { font-size: clamp(30px, 3.8vw, 50px); overflow-wrap: break-word; }
+.autoria { font-size: 19px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.acoes :deep(.btn) { min-height: 58px; border-radius: 29px; }
+.acoes .grande { padding: 0 32px; font-size: 19px; }
+.miudo { color: var(--cinza); }
+.bloco { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; align-items: flex-start; }
+.bloco .fora { display: none; }
+.bloco p { max-width: 64ch; }
+.trecho { font-family: Literata, Georgia, serif; white-space: pre-line; }
+.ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; border-bottom: 1.5px solid var(--linha-forte); }
+.ficha div { border-top: 1.5px solid var(--linha-forte); padding: 12px 0; display: flex; gap: 12px; }
+.ficha div:last-child { grid-column: 1 / -1; }
+.ficha dt { font-weight: 700; flex: 0 0 84px; }
+.ficha dd { min-width: 0; }
+.opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.citacao { overflow-wrap: anywhere; white-space: pre-line; }
+.contorno { background: none; border: 1.5px solid var(--linha-forte); }
+.fundo-nevoa { background: var(--nevoa); }
+.acoes-fixas { animation: sobe .22s; position: sticky; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid #C9CFDB; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+.acoes-fixas .btn { flex: 1; padding: 0 12px; }
+@media (max-width: 820px) {
+  .obra { grid-template-columns: minmax(0, 1fr); padding-block: 12px 44px; }
+  .acoes .grande { flex: 1 1 100%; }
+  .acoes :deep(.btn-linha) { flex: 1; padding: 0 14px; }
+  .ficha { grid-template-columns: 1fr; }
 }
 </style>

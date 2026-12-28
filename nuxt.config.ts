@@ -15,30 +15,32 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'pt-BR'
       },
-      title: 'Projeto Cantuária | Biblioteca Digital Anglicana',
+      title: 'Projeto Cantuária: biblioteca anglicana gratuita em português',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Uma biblioteca pública digital dedicada à preservação e disseminação da produção litúrgica, teológica e histórica anglicana em língua portuguesa.' },
+        { name: 'description', content: 'Livros de Oração, livros, artigos, jornais antigos e documentos anglicanos em português. Abra o PDF ou leia na tela, grátis e sem cadastro.' },
+        { name: 'theme-color', content: '#1E2C5C' },
         { name: 'format-detection', content: 'telephone=no' },
         // SEO Open Graph
         { property: 'og:type', content: 'website' },
-        { property: 'og:title', content: 'Projeto Cantuária | Biblioteca Digital Anglicana' },
-        { property: 'og:description', content: 'Acesse séculos de sabedoria anglicana: livros, artigos, Liturgia e documentos históricos.' },
+        { property: 'og:title', content: 'Projeto Cantuária: biblioteca anglicana gratuita em português' },
+        { property: 'og:description', content: 'Livros de Oração, artigos, jornais antigos e documentos. Grátis e sem cadastro.' },
         { property: 'og:image', content: 'https://cantuaria.caminhoanglicano.com.br/og-image.jpg' },
         { property: 'og:site_name', content: 'Projeto Cantuária' },
         { property: 'og:locale', content: 'pt_BR' },
         // Twitter
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:title', content: 'Projeto Cantuária' },
-        { name: 'twitter:description', content: 'Biblioteca Digital da tradição anglicana em português.' }
+        { name: 'twitter:description', content: 'Biblioteca anglicana em português, grátis e sem cadastro.' }
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap' }
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400..700;1,400..700&family=Hanken+Grotesk:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap' }
       ]
     }
   },
@@ -47,12 +49,21 @@ export default defineNuxtConfig({
   routeRules: {
     // Static pages with SWR (Stale-While-Revalidate)
     '/': { swr: 3600 }, // 1 hour cache
-    '/biblioteca': { swr: 600 }, // 10 min cache
+    // Sem cache de página: na Vercel ele ignora ?q=, ?tema= etc. e todo filtro receberia a mesma lista.
+    // Os dados já ficam 1 minuto em memória (server/utils/acervo.ts).
+    '/biblioteca': { isr: false },
     '/autores': { swr: 600 },
-    '/categorias': { swr: 3600 },
+    '/temas': { swr: 600 },
+    '/temas/**': { swr: 600 },
+    '/publicacoes': { swr: 600 },
+    // Endereços antigos
+    '/categorias': { redirect: { to: '/temas', statusCode: 301 } },
+    '/pesquisa': { redirect: { to: '/biblioteca', statusCode: 301 } },
     '/contribuir': { static: true },
     '/sitemap.xml': { swr: 3600 },
     '/llms.txt': { swr: 3600 },
+    '/acervo.json': { swr: 3600 },
+    '/api/acervo': { swr: 300 },
     '/documento/*/texto.md': { swr: 600 },
     '/api/stats': { cache: { maxAge: 600 } },
     
@@ -76,7 +87,7 @@ export default defineNuxtConfig({
     '/api/videos/**': { cache: false },
     '/api/playlists': { cache: false },
     '/api/playlists/**': { cache: false },
-    '/videos': { swr: 600 },
+    '/videos': { isr: false }, // usa ?playlist= e ?q=
     '/videos/**': { swr: 600 },
 
     // Document & Author Pages (SWR for better SEO)

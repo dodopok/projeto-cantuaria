@@ -1,206 +1,200 @@
 <template>
   <NuxtLayout>
-    <!-- Hero: o que é + busca direta (funciona mesmo sem JavaScript) -->
-    <section class="relative flex items-center justify-center overflow-hidden py-20 md:py-28 bg-[#001529]">
-      <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=2000')] bg-cover bg-center grayscale opacity-20 scale-110 blur-[2px]"></div>
-        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-[#001529]/50 to-[#001529]"></div>
-      </div>
-
-      <div class="container mx-auto px-6 relative z-10 text-center">
-        <div class="inline-flex items-center gap-3 px-5 py-2 rounded-full bg-white/5 border border-white/10 mb-8 animate-fade-in backdrop-blur-sm">
-          <span class="w-2 h-2 rounded-full bg-cantuaria-gold animate-pulse"></span>
-          <span class="text-xs uppercase tracking-[0.25em] font-bold text-white/85">Preservando o Legado Anglicano</span>
-        </div>
-
-        <h1 class="text-5xl md:text-7xl lg:text-8xl font-serif text-white mb-6 leading-[0.95] tracking-tight">
-          Biblioteca <span class="serif-italic italic text-cantuaria-gold">Digital Anglicana</span>
-        </h1>
-
-        <p class="text-lg md:text-xl text-white/75 max-w-2xl mx-auto mb-10 font-sans leading-relaxed">
-          Livros de Oração Comum, livros, artigos, periódicos e documentos históricos da tradição anglicana em língua portuguesa, com PDF original e texto integral.
-        </p>
-
-        <form action="/biblioteca" method="get" role="search" class="max-w-2xl mx-auto flex flex-col sm:flex-row gap-3 mb-8" @submit.prevent="search">
-          <label for="busca-home" class="sr-only">Buscar no acervo</label>
-          <input
-            id="busca-home"
-            v-model="query"
-            name="q"
-            type="search"
-            placeholder="Busque por título, autor, tema ou trecho do texto"
-            class="flex-grow min-h-[52px] px-5 bg-white text-cantuaria-charcoal placeholder:text-cantuaria-charcoal/50 text-base focus:outline-none focus:ring-2 focus:ring-cantuaria-gold"
-          />
-          <button type="submit" class="min-h-[52px] px-8 bg-cantuaria-gold text-cantuaria-oxford text-sm uppercase font-bold tracking-[0.2em] hover:bg-white transition-colors flex items-center justify-center gap-2">
-            <LucideSearch class="w-4 h-4" /> Buscar
-          </button>
-        </form>
-
-        <div class="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm">
-          <NuxtLink to="/biblioteca" class="text-white/85 hover:text-cantuaria-gold underline-offset-4 hover:underline flex items-center gap-2">
-            <LucideLibrary class="w-4 h-4" /> Explorar acervo completo
-          </NuxtLink>
-          <NuxtLink to="/contribuir" class="text-white/85 hover:text-cantuaria-gold underline-offset-4 hover:underline">Contribuir com uma obra</NuxtLink>
-        </div>
-      </div>
-    </section>
-
-    <!-- Números do acervo (renderizados no servidor) -->
-    <section class="py-10 bg-cantuaria-cream border-b border-cantuaria-oxford/5" aria-label="Números do acervo">
-      <div class="container mx-auto px-6">
-        <dl class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          <div v-for="stat in stats" :key="stat.label" class="flex flex-col-reverse items-center gap-2">
-            <dt class="text-xs uppercase tracking-[0.2em] font-bold text-cantuaria-charcoal/70">{{ stat.label }}</dt>
-            <dd class="text-4xl md:text-5xl font-serif text-cantuaria-oxford">{{ stat.value }}</dd>
+    <div class="abre">
+      <div class="faixa abre-linha">
+        <div class="abre-texto">
+          <h1 class="titulo t1">A biblioteca anglicana em português, toda gratuita</h1>
+          <p class="abre-frase">Livros de Oração, artigos, jornais antigos e documentos. Abra o PDF ou leia na tela, sem cadastro.</p>
+          <div role="search">
+            <button type="button" class="abre-busca" @click="abrir()">
+              <UiIcone nome="lupa" :tamanho="22" />
+              <span class="abre-dica">Busque por <span :key="dica" class="gira">{{ DICAS[dica % DICAS.length] }}</span></span>
+              <span class="abre-botao so-mesa">Buscar</span>
+            </button>
           </div>
-        </dl>
-      </div>
-    </section>
-
-    <!-- Chegaram ao acervo -->
-    <section v-if="recent.length" class="py-16 bg-white" aria-labelledby="recentes-titulo">
-      <div class="container mx-auto px-6">
-        <div class="flex flex-col md:flex-row justify-between md:items-end gap-4 mb-10">
-          <div>
-            <h2 id="recentes-titulo" class="text-4xl md:text-5xl font-serif text-cantuaria-oxford leading-tight">Chegaram ao acervo</h2>
-            <p class="text-cantuaria-charcoal/70 mt-2">As obras catalogadas mais recentemente.</p>
+          <div class="abre-tipos">
+            <NuxtLink v-for="t in dados?.tipos" :key="t.slug" :to="{ path: '/biblioteca', query: { tipo: t.slug } }">{{ t.varios }} <span>{{ t.n }}</span></NuxtLink>
           </div>
-          <NuxtLink to="/biblioteca" class="text-sm font-bold uppercase tracking-[0.2em] text-cantuaria-oxford hover:text-cantuaria-gold flex items-center gap-2">
-            Ver todas <LucideArrowRight class="w-4 h-4" />
-          </NuxtLink>
         </div>
-        <ul class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-          <li v-for="doc in recent" :key="doc.id">
-            <NuxtLink :to="`/documento/${doc.slug}`" class="block">
-              <DocumentCard :document="doc" />
-            </NuxtLink>
-          </li>
+        <img src="/rosacea.svg" alt="" width="520" height="520" class="abre-rosa" fetchpriority="high">
+      </div>
+    </div>
+
+    <template v-if="dados">
+      <section class="numeros" aria-label="O acervo em números">
+        <ul class="faixa">
+          <li><strong class="titulo">{{ dados.total }}</strong><span>obras, com o PDF original para abrir ou baixar</span></li>
+          <li><strong class="titulo">{{ dados.comTexto }}</strong><span>têm também o texto para ler e copiar na tela</span></li>
+          <li><strong class="titulo">Grátis</strong><span>sem assinatura, sem cadastro e sem limite</span></li>
         </ul>
-      </div>
-    </section>
+      </section>
 
-    <!-- Coleções -->
-    <section class="py-16 bg-cantuaria-cream/60" aria-labelledby="colecoes-titulo">
-      <div class="container mx-auto px-6">
-        <div class="max-w-2xl mb-10">
-          <h2 id="colecoes-titulo" class="text-4xl md:text-5xl text-cantuaria-oxford mb-4 leading-tight font-serif">Coleções</h2>
-          <p class="text-cantuaria-charcoal/70 leading-relaxed font-serif text-xl italic">
-            "Buscai primeiro o Reino de Deus e a sua justiça, e todas as coisas vos serão acrescentadas."
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10">
-          <NuxtLink v-for="collection in featuredCollections" :key="collection.id" :to="`/biblioteca?tipo=${collection.type}`" class="group block relative aspect-[4/3] md:aspect-[3/4] overflow-hidden bg-cantuaria-oxford">
-            <img :src="collection.image" :alt="collection.alt" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-50 grayscale group-hover:grayscale-0 group-hover:scale-105 group-hover:opacity-80 transition-all duration-700 ease-out" />
-            <div class="absolute inset-0 bg-gradient-to-t from-cantuaria-oxford via-cantuaria-oxford/30 to-transparent"></div>
-            <div class="absolute bottom-6 left-6 right-6 md:bottom-10 md:left-10 md:right-10">
-              <span class="text-xs uppercase tracking-[0.25em] font-bold text-cantuaria-gold mb-2 block">{{ collection.category }}</span>
-              <h3 class="text-3xl font-serif text-white leading-tight tracking-tight">{{ collection.title }}</h3>
-              <p class="text-white/80 text-sm mt-2">{{ collection.description }}</p>
-            </div>
+      <section class="faixa secao">
+        <h2 class="titulo t2">Escolha um tema</h2>
+        <div class="temas">
+          <NuxtLink v-for="(t, i) in TEMAS" :key="t.slug" class="tema" :to="temaUrl(i)">
+            <span class="tema-figura"><TemaIcone :tema="i" /></span>
+            <span><strong>{{ t.nome }}</strong><span>{{ obras(dados.porTema[i]!) }}</span></span>
+          </NuxtLink>
+          <NuxtLink class="tema tudo" to="/biblioteca">
+            <span class="tema-figura"><span><UiIcone nome="seta" :tamanho="28" /></span></span>
+            <span><strong>Ver tudo</strong><span>{{ obras(dados.total) }}</span></span>
           </NuxtLink>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Ordo: do acervo para a oração diária -->
-    <OrdoPromo variant="section" />
-
-    <!-- Identidade -->
-    <section class="py-16 bg-white overflow-hidden">
-      <div class="container mx-auto px-6">
-        <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-24">
-          <div class="w-full lg:w-1/2 space-y-6">
-            <h2 class="text-4xl md:text-5xl font-serif text-cantuaria-oxford leading-tight">O braço arqueológico-digital do Caminho Anglicano</h2>
-            <div class="h-1 w-20 bg-cantuaria-gold"></div>
-            <p class="text-cantuaria-charcoal/80 text-lg leading-relaxed font-serif italic">
-              O Projeto Cantuária é a biblioteca digital oficial do ecossistema Caminho Anglicano, dedicada a tornar a herança teológica e litúrgica da Igreja acessível a todos os fiéis e pesquisadores lusófonos.
-            </p>
-            <p class="text-cantuaria-charcoal/75 leading-relaxed">
-              Enquanto o Portal Caminho Anglicano conecta a comunidade através de notícias, localizador de igrejas e recursos práticos, o Projeto Cantuária foca na custódia e digitalização de documentos que formam a nossa identidade histórica e espiritual.
-            </p>
-            <a href="https://www.caminhoanglicano.com.br/" target="_blank" rel="noopener" class="group inline-flex items-center gap-3 text-sm font-bold uppercase tracking-[0.2em] text-cantuaria-oxford hover:text-cantuaria-gold transition-all">
-              Conheça o Caminho Anglicano
-              <LucideArrowRight class="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </a>
-          </div>
-          <div class="w-full lg:w-1/2">
-            <div class="aspect-video bg-cantuaria-cream rounded-sm overflow-hidden shadow-2xl">
-              <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?q=80&w=1600" alt="Livros antigos e manuscritos sobre uma mesa" loading="lazy" class="w-full h-full object-cover grayscale" />
-            </div>
-          </div>
+      <section class="fundo-nevoa">
+        <div class="faixa secao">
+          <div class="cabeca"><h2 class="titulo t2">Acabaram de chegar</h2><NuxtLink class="chip" to="/biblioteca">Ver todas</NuxtLink></div>
+          <div class="grade grade-desliza"><ObraCartao v-for="o in dados.novas" :key="o.slug" :obra="o" /></div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section class="secao livros">
+        <div class="faixa cabeca">
+          <div class="livros-texto"><h2 class="titulo t2">Livros de Oração, por ano</h2><p>As edições do acervo e a igreja de cada uma.</p></div>
+          <NuxtLink class="chip" :to="`${temaUrl(TEMA_LITURGIA)}#edicoes`">Comparar edições</NuxtLink>
+        </div>
+        <div class="trilho" tabindex="0" role="group" aria-label="Livros de Oração Comum por ano">
+          <NuxtLink v-for="o in dados.livros" :key="o.slug" :to="`/documento/${o.slug}`" class="livro">
+            <span class="titulo">{{ o.ano || 's.d.' }}</span><strong>{{ o.titulo }}</strong><span class="igreja">{{ edicaoDoLivro(o)?.igreja || autoresTexto(o) }}</span><span class="abrir">Abrir<UiIcone nome="seta" /></span>
+          </NuxtLink>
+        </div>
+      </section>
+
+      <section class="estandarte">
+        <div class="faixa secao">
+          <div>
+            <h2 class="titulo t2">O Estandarte Christão, de 1893 a 1896</h2>
+            <p>O jornal dos primeiros missionários episcopais no Rio Grande do Sul. Estão aqui as 48 primeiras edições, uma por mês.</p>
+            <NuxtLink class="btn btn-ouro" to="/publicacao/estandarte-cristao">Escolher um mês</NuxtLink>
+          </div>
+          <div class="anos"><NuxtLink v-for="a in [1893, 1894, 1895, 1896]" :key="a" :to="{ path: '/publicacao/estandarte-cristao', query: { ano: a } }"><span class="titulo">{{ a }}</span><span>12 edições</span></NuxtLink></div>
+        </div>
+      </section>
+
+      <section class="faixa secao duvidas"><h2 class="titulo t2">Dúvidas comuns</h2><PerguntasFrequentes :itens="perguntas" /></section>
+      <div class="faixa ordo"><OrdoPromo variant="section" /></div>
+    </template>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import { Library as LucideLibrary, ArrowRight as LucideArrowRight, Search as LucideSearch } from 'lucide-vue-next'
+const DICAS = ['título, autor ou tema', '“jornal 1894”', '“Salomão Ferraz”', '“hinário”', '“livro de oração em português”']
+
+const { abrir } = useBusca()
+const dica = ref(0)
+let relogio: ReturnType<typeof setInterval> | undefined
+onMounted(() => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) relogio = setInterval(() => dica.value++, 2600) })
+onUnmounted(() => clearInterval(relogio))
+
+const { data: dados, error } = await useAsyncData('inicio', async () => {
+  const l = await carregarIndice()
+  return {
+    total: l.length,
+    comTexto: l.filter((o) => o.texto).length,
+    tipos: TIPOS.map((t) => ({ slug: t.slug, varios: t.varios, n: l.filter((o) => o.tipo === t.slug).length })).filter((t) => t.n),
+    porTema: TEMAS.map((_t, i) => l.filter((o) => o.tema === i).length),
+    novas: l.slice(0, 6),
+    livros: l.filter((o) => o.tipo === 'livro-de-oracao').sort((a, b) => (a.ano || 0) - (b.ano || 0))
+  }
+})
+if (error.value) throw falhaDaPagina(error.value, '')
+
+const perguntas = computed(() => [
+  { p: 'Preciso pagar ou criar uma conta?', r: `Não. As ${dados.value?.total} obras são gratuitas e abrem sem cadastro.` },
+  { p: 'O que é o Projeto Cantuária?', r: 'É uma biblioteca digital pública da tradição anglicana em língua portuguesa, mantida pelo Caminho Anglicano. Reúne livros, Livros de Oração Comum, artigos, jornais e documentos históricos.' },
+  { p: 'Posso confiar no texto da tela?', r: 'O texto é transcrito por IA a partir dos PDFs e pode ter erros. Confira nomes, datas e trechos importantes no PDF original antes de citar.' },
+  { p: 'Como cito uma obra?', r: 'Na página da obra, toque em Copiar citação. A referência sai pronta em ABNT, APA ou BibTeX.' }
+])
 
 useSeoMeta({
-  title: 'Projeto Cantuária | Biblioteca Digital Anglicana',
-  description: 'Biblioteca digital anglicana em português: Livros de Oração Comum, livros, artigos, periódicos e documentos históricos com PDF original e texto integral. Acesso livre.',
-  ogTitle: 'Projeto Cantuária | Biblioteca Digital Anglicana',
-  ogDescription: 'Livros de Oração Comum, livros, artigos, periódicos e documentos históricos da tradição anglicana em português, com texto integral.'
+  title: 'Projeto Cantuária: biblioteca anglicana gratuita em português',
+  ogTitle: 'Projeto Cantuária: biblioteca anglicana gratuita em português',
+  description: () => `${dados.value?.total} obras anglicanas em português: Livros de Oração, livros, artigos, jornais de 1893 em diante e documentos. PDF e texto grátis, sem cadastro.`,
+  ogDescription: 'Livros de Oração, artigos, jornais antigos e documentos. Abra o PDF ou leia na tela, sem cadastro.',
+  twitterCard: 'summary_large_image'
 })
-
-const query = ref('')
-const search = () => navigateTo({ path: '/biblioteca', query: query.value.trim() ? { q: query.value.trim() } : {} })
-
-// Dados renderizados no servidor (aparecem no HTML para buscadores e IAs)
-const [{ data: statsData }, { data: recentData }] = await Promise.all([
-  useAsyncData('home-stats', () => $fetch('/api/stats')),
-  useAsyncData('home-recent', () => $fetch('/api/documents', { params: { page: 0, pageSize: 8, sort: 'recent' } }))
-])
-
-const fmt = (n?: number) => (n ?? 0).toLocaleString('pt-BR')
-const stats = computed(() => [
-  { label: 'Obras no acervo', value: fmt((statsData.value as any)?.documents) },
-  { label: 'Com texto integral', value: fmt((statsData.value as any)?.transcribed) },
-  { label: 'Autores e tradutores', value: fmt((statsData.value as any)?.authors) },
-  { label: 'Categorias', value: fmt((statsData.value as any)?.categories) }
-])
-
-const recent = computed(() => ((recentData.value as any)?.documents || []) as any[])
-
-const featuredCollections = [
-  {
-    id: 1,
-    title: 'Livros de Oração Comum',
-    category: 'Liturgia',
-    description: 'Edições brasileiras e históricas do LOC.',
-    type: 'LOC',
-    image: 'https://images.unsplash.com/photo-1544640808-32ca72ac7f37?q=80&w=1000',
-    alt: 'Livro de orações aberto'
-  },
-  {
-    id: 2,
-    title: 'Artigos e Ensaios',
-    category: 'Teologia',
-    description: 'Estudos, sermões e reflexões.',
-    type: 'Artigo',
-    image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1000',
-    alt: 'Paisagem de montanha sob céu estrelado'
-  },
-  {
-    id: 3,
-    title: 'Documentos Históricos',
-    category: 'História',
-    description: 'Periódicos, atas e registros da Igreja.',
-    type: 'Documento',
-    image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?q=80&w=1000',
-    alt: 'Estantes de uma biblioteca antiga'
-  }
-]
 </script>
 
 <style scoped>
-@keyframes hero-fade-in {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in {
-  animation: hero-fade-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.abre { background: var(--azul); color: #fff; overflow: hidden; }
+.abre-linha { position: relative; min-height: 500px; display: flex; align-items: center; padding-block: 52px; }
+.abre-texto { position: relative; z-index: 2; width: min(690px, 64%); display: flex; flex-direction: column; gap: 22px; }
+.abre-frase { font-size: clamp(18px, 1.5vw, 20px); max-width: 44ch; color: #DDE4EE; }
+.abre-rosa { position: absolute; width: 520px; max-width: none; right: -90px; top: calc(50% - 260px); animation: chega 1.4s var(--mola); }
+@keyframes chega { from { opacity: 0; transform: rotate(-24deg) scale(.94); } }
+.abre-busca { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 600px; min-height: 66px; border-radius: 33px; background: #fff; color: var(--tinta); font-size: 18px; padding: 7px 7px 7px 22px; transition: transform .2s, box-shadow .2s; }
+.abre-busca:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .55); }
+.abre-busca:active { transform: scale(.985); }
+.abre-busca svg { flex: none; }
+.abre-dica { flex: 1; text-align: left; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gira { display: inline-block; animation: sobe .35s; color: var(--cinza); }
+.abre-botao { background: var(--ouro); font-weight: 700; border-radius: 26px; min-height: 52px; display: inline-flex; align-items: center; padding: 0 24px; }
+.abre-tipos { display: flex; flex-wrap: wrap; gap: 8px; }
+.abre-tipos a { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 15px; border-radius: 22px; border: 1.5px solid rgba(255, 255, 255, .45); font-weight: 600; font-size: 16px; white-space: nowrap; transition: background .2s, color .2s, transform .15s; }
+.abre-tipos a span { opacity: .75; font-weight: 500; }
+.abre-tipos a:hover { background: #fff; color: var(--azul); }
+.abre-tipos a:active { transform: scale(.95); }
+
+.numeros { border-bottom: 1px solid var(--linha); }
+.numeros ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 48px; padding-block: 28px; }
+.numeros li { display: flex; align-items: center; gap: 16px; line-height: 1.35; }
+.numeros strong { font-size: 40px; color: var(--azul); white-space: nowrap; }
+
+.temas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.tema { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 18px; border: 1.5px solid var(--linha-forte); line-height: 1.25; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.tema:hover { border-color: var(--tinta); transform: translateY(-3px); box-shadow: 0 12px 24px -16px rgba(23, 26, 46, .6); }
+.tema:active { transform: scale(.97); }
+.tema-figura { flex: 0 0 76px; }
+.tema > span:last-child { min-width: 0; }
+.tema strong { display: block; font-size: 17.5px; }
+.tema strong + span { display: block; color: var(--cinza); font-size: 15px; padding-top: 3px; }
+.tudo { background: var(--nevoa); }
+.tudo .tema-figura > span { display: grid; place-items: center; background: var(--azul); color: #fff; border-radius: 50%; aspect-ratio: 1; }
+
+.fundo-nevoa { background: var(--nevoa); }
+.livros { overflow: hidden; }
+.livros .cabeca { width: 100%; }
+.livros-texto { display: flex; flex-direction: column; gap: 10px; }
+.livros .trilho { gap: 20px; padding: 6px max(20px, calc((100vw - 1240px) / 2 + 48px)) 16px; scroll-padding-left: max(20px, calc((100vw - 1240px) / 2 + 48px)); }
+.livro { width: 216px; min-height: 236px; border: 1.5px solid var(--linha-forte); border-top: 6px solid var(--rubi); border-radius: 6px 6px 16px 16px; padding: 18px; display: flex; flex-direction: column; gap: 8px; line-height: 1.3; transition: transform .2s, border-color .2s; }
+.livro:hover { transform: translateY(-4px); border-color: var(--rubi); }
+.livro .titulo { font-size: 38px; color: var(--rubi); }
+.igreja { color: var(--cinza); }
+.abrir { margin-top: auto; font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
+.abrir svg { transition: transform .2s; }
+.livro:hover .abrir svg { transform: translateX(5px); }
+
+.estandarte { background: var(--azul); color: #fff; }
+.estandarte .secao { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px 72px; align-items: center; }
+.estandarte .secao > div:first-child { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.estandarte p { max-width: 46ch; color: #DDE4EE; }
+.anos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.anos a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 16px; border: 1.5px solid rgba(255, 255, 255, .4); transition: background .2s, color .2s, transform .15s; }
+.anos a:hover { background: #fff; color: var(--azul); }
+.anos a:active { transform: scale(.97); }
+.anos .titulo { font-size: 32px; }
+
+.duvidas { flex-flow: row wrap; gap: 28px 72px; }
+.duvidas .titulo { flex: 1 1 280px; }
+.ordo { padding-bottom: clamp(48px, 5.5vw, 76px); }
+
+@media (max-width: 1240px) { .abre-rosa { right: -250px; } }
+@media (max-width: 1100px) { .temas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 820px) {
+  .abre-linha { min-height: 0; padding-block: 34px; }
+  .abre-texto { width: 100%; gap: 18px; }
+  .abre-rosa { width: 300px; right: -150px; top: -130px; opacity: .35; }
+  .abre-busca { min-height: 62px; font-size: 17px; padding-right: 18px; }
+  .abre-tipos { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; }
+  .abre-tipos a { flex: none; }
+  .numeros ul { grid-template-columns: 1fr; gap: 14px; padding-block: 22px; }
+  .numeros strong { font-size: 28px; flex: 0 0 92px; }
+  .temas { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tema { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .tema-figura { flex: none; width: 68px; }
+  .tema strong { font-size: 16.5px; }
+  .estandarte .secao { grid-template-columns: 1fr; }
 }
 </style>

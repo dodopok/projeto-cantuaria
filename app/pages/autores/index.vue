@@ -1,67 +1,57 @@
 <template>
   <NuxtLayout>
-    <section class="py-6 bg-cantuaria-oxford text-white relative overflow-hidden">
-      <div class="absolute inset-0 opacity-10 grayscale pointer-events-none">
-        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1455391230247-0c59109b75e6?q=80&w=2000')] bg-cover bg-center"></div>
-      </div>
-      <div class="container mx-auto px-6 relative z-10">
-        <h1 class="text-5xl md:text-6xl font-serif mb-6 leading-tight">Nossos Autores</h1>
-        <p class="text-white/60 max-w-2xl font-sans text-lg">
-          Explore a produção intelectual de teólogos, historiadores e liturgistas que moldaram a tradição anglicana através dos séculos.
-        </p>
-      </div>
-    </section>
+    <div class="faixa pagina">
+      <h1 class="titulo t1">Autores</h1>
+      <div class="busca"><label for="qa">Buscar um nome</label><input id="qa" v-model="q" class="campo" type="search" autocomplete="off" placeholder="Ex.: Takatsu"></div>
+      <nav class="letras" aria-label="Letra inicial"><a v-for="g in grupos" :key="g.letra" class="chip" :href="`#letra-${g.letra}`" @click="q = ''">{{ g.letra }}</a></nav>
 
-    <section class="py-6 bg-cantuaria-cream min-h-screen">
-      <div class="container mx-auto px-6">
-        <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <div v-for="i in 6" :key="i" class="bg-white p-8 border border-cantuaria-charcoal/5 shadow-sm">
-            <div class="flex justify-between items-start mb-6">
-              <div class="w-12 h-12 animate-skeleton rounded-full"></div>
-              <div class="h-3 w-12 animate-skeleton"></div>
-            </div>
-            <div class="h-8 w-3/4 animate-skeleton mb-2"></div>
-            <div class="h-3 w-1/2 animate-skeleton"></div>
-          </div>
-        </div>
-
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <NuxtLink 
-            v-for="author in authors" 
-            :key="author.id"
-            :to="`/autores/${author.slug}`"
-            class="bg-white p-8 border border-cantuaria-charcoal/5 shadow-sm group cursor-pointer hover:border-cantuaria-gold transition-all"
-          >
-            <div class="flex justify-between items-start mb-6">
-              <div class="w-12 h-12 bg-cantuaria-cream flex items-center justify-center rounded-full text-cantuaria-oxford group-hover:bg-cantuaria-oxford group-hover:text-white transition-colors">
-                <LucideUser class="w-6 h-6" />
-              </div>
-              <span class="text-[10px] uppercase tracking-widest font-bold text-cantuaria-charcoal/20">Autor</span>
-            </div>
-            <h3 class="text-2xl font-serif text-cantuaria-oxford mb-2 group-hover:text-cantuaria-gold transition-colors">{{ author.name }}</h3>
-            <p class="text-[10px] uppercase tracking-[0.2em] font-bold text-cantuaria-charcoal/40 group-hover:text-cantuaria-charcoal/60 transition-colors">Ver biografia e obras</p>
-          </NuxtLink>
-        </div>
-      </div>
-    </section>
+      <section v-if="n"><h2 class="titulo t2" aria-live="polite">{{ plural(achados.length, 'nome', 'nomes') }}</h2><ListaAutores :autores="achados" /></section>
+      <template v-else>
+        <section><h2 class="titulo t2">Mais presentes</h2><ListaAutores :autores="presentes" /></section>
+        <section v-for="g in grupos" :id="`letra-${g.letra}`" :key="g.letra" class="grupo"><h2 class="titulo t2">{{ g.letra }}</h2><ListaAutores :autores="g.autores" /></section>
+      </template>
+    </div>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import { User as LucideUser, Loader2 as LucideLoader2 } from 'lucide-vue-next'
+const { data: autores, error } = await useAsyncData('autores', async () =>
+  autoresDoAcervo(await carregarIndice()).filter((a) => autorListavel(a.nome)).map(({ nome, slug, obras }) => ({ nome, slug, obras })))
+if (error.value) throw falhaDaPagina(error.value, '')
 
-// Renderizado no servidor (lista completa de autores no HTML, com links internos)
-const { data: authorsData, pending } = await useAsyncData('authors-list', () => $fetch('/api/authors'))
-const authors = computed(() => (authorsData.value as any[]) || [])
-const loading = computed(() => pending.value && !authorsData.value)
-
-useSeoMeta({
-  title: 'Autores & Tradutores | Projeto Cantuária',
-  ogTitle: 'Autores & Tradutores | Projeto Cantuária',
-  description: 'Conheça os grandes nomes da teologia e liturgia anglicana cujas obras estão catalogadas em nosso acervo.',
-  ogDescription: 'Conheça os grandes nomes da teologia e liturgia anglicana cujas obras estão catalogadas em nosso acervo.',
-  ogImage: 'https://images.unsplash.com/photo-1455391230247-0c59109b75e6?q=80&w=2000',
-  twitterCard: 'summary_large_image'
+const q = ref('')
+const n = computed(() => semAcento(q.value.trim()))
+const achados = computed(() => (autores.value || []).filter((a) => semAcento(a.nome).includes(n.value)))
+const presentes = computed(() => [...(autores.value || [])].sort((a, b) => b.obras - a.obras).slice(0, 9))
+const grupos = computed(() => {
+  const g = new Map<string, { nome: string, slug: string, obras: number }[]>()
+  for (const a of autores.value || []) {
+    const l = semAcento(a.nome)[0]!.toUpperCase()
+    g.set(l, [...(g.get(l) || []), a])
+  }
+  return [...g].map(([letra, autores]) => ({ letra, autores }))
 })
 
+useSeoMeta({
+  title: 'Autores anglicanos em português | Projeto Cantuária',
+  ogTitle: 'Autores do acervo | Projeto Cantuária',
+  description: () => `${autores.value?.length} autores do acervo anglicano em português, de bispos missionários a teólogos de hoje, com todas as obras grátis.`,
+  ogDescription: 'Bispos, missionários e teólogos, com todas as obras grátis.',
+  twitterCard: 'summary_large_image'
+})
 </script>
+
+<style scoped>
+.pagina { padding-block: 32px 88px; display: flex; flex-direction: column; gap: 28px; }
+.busca { max-width: 620px; }
+.busca label { display: block; font-weight: 700; padding-bottom: 8px; }
+.busca .campo { border-radius: 28px; height: 58px; padding: 0 22px; font-size: 18px; }
+.letras { display: flex; flex-wrap: wrap; gap: 8px; }
+.letras .chip { min-width: 46px; min-height: 46px; padding: 0 12px; justify-content: center; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.grupo { padding-top: 14px; scroll-margin-top: 8px; }
+@media (max-width: 820px) {
+  .letras { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 3px 20px; }
+  .letras > * { flex: none; }
+}
+</style>

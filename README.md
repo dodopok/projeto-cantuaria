@@ -5,7 +5,7 @@ O **Projeto Cantuária** é uma plataforma digital centralizada para a preserva�
 ## 🛠 Stack Tecnológica
 
 - **Framework:** [Nuxt 3](https://nuxt.com/) (Vue.js) com renderização híbrida (SSR/SWR).
-- **Estilização:** [Tailwind CSS](https://tailwindcss.com/) com foco em tipografia clássica (**EB Garamond** & **Inter**).
+- **Estilização:** [Tailwind CSS](https://tailwindcss.com/) com foco em a identidade do Cantuária (**Baskervville** nos títulos, **Hanken Grotesk** na interface e **Literata** na leitura). Cores e classes em `app/assets/css/main.css`.
 - **Backend & Database:** [Supabase](https://supabase.com/) (PostgreSQL) com Full-Text Search e Row Level Security (RLS).
 - **Processamento de IA (Claude / Anthropic):**
   - **Transcrição integral:** o PDF é dividido em faixas de páginas (`server/lib/transcription-core.mjs`) e cada faixa é transcrita para Markdown (padrão: Claude Haiku 5.5). As partes ficam em `transcription_chunks`, então dá para retomar e não há limite de tamanho do documento.
@@ -16,11 +16,13 @@ O **Projeto Cantuária** é uma plataforma digital centralizada para a preserva�
 
 ## 🏛️ Funcionalidades Principais
 
-- **Biblioteca Digital Completa:** Navegação por categorias, tipos de obra (Livro, Artigo, LOC, Documento) e séculos.
+- **Acervo por tema:** 11 temas (`shared/utils/temas.ts`) que agrupam as categorias do banco, com filtros de tipo, época, idioma e autor.
+- **Busca inteligente:** roda no navegador sobre um índice leve (`/api/acervo`), entende "jornal 1894" ou "livro de oração em inglês", tolera erro de grafia e também procura dentro dos textos. Regras em `shared/utils/busca.ts`.
+- **Autores sem repetição:** grafias diferentes do mesmo nome são reunidas em `shared/utils/acervo.ts` (`MESMA_PESSOA`).
+- **Para IAs:** `/llms.txt`, `/acervo.json` e `/documento/{slug}/texto.md`.
 - **Sistema de Leitura Multi-modal:**
   - **Visualizador de PDF:** Experiência imersiva em tela cheia com suporte a gestos mobile.
   - **Transcrição em Texto:** Leitura fluida de transcrições Markdown para melhor acessibilidade e indexação.
-- **Pesquisa Avançada:** Filtros cronológicos, linguísticos e temáticos integrados ao motor de busca vetorial.
 - **Painel Administrativo Robusto:**
   - **Batch Actions:** Análise de metadados e transcrição integral em massa via Claude.
   - **Gestão de Acervo:** Fluxo de revisão de sugestões, edição manual de transcrições e geração de capas institucionais.
@@ -29,6 +31,7 @@ O **Projeto Cantuária** é uma plataforma digital centralizada para a preserva�
 ## 🚀 Performance & SEO
 
 - **Estratégia de Cache:** Implementação agressiva de cache via **Nitro/SWR** com invalidação total e automática sempre que o acervo é atualizado no Admin.
+- **Banco fora do ar:** as rotas públicas respondem 503 (`bancoForaDoAr`), nunca "não encontrada".
 - **SEO Avançado:** SSR completo para indexação de transcrições, Sitemap XML dinâmico e metadados Open Graph ricos para compartilhamento social (WhatsApp, Twitter, etc.).
 - **Economia de Banda:** Uso de **Computed Columns** no PostgreSQL para verificar status de documentos sem baixar conteúdos pesados.
 
