@@ -129,6 +129,7 @@ Regras:
 - Junte palavras hifenizadas na quebra de linha ("hon- rada" → "honrada") e una as linhas de um mesmo parágrafo.
 - Ignore números de página, cabeçalhos e rodapés que se repetem em todas as páginas.
 - Tabelas simples podem virar tabelas Markdown. Notas de rodapé vão ao fim do trecho, como [^n].
+- Linhas pontilhadas (sumários, formulários): use no máximo três pontos ("Capítulo I ... 12"); nunca repita pontos em sequência.
 - Trecho ilegível: [ilegível]. Imagem sem texto: ignore.${isContinuation ? '\n- Estas páginas continuam um texto já iniciado: comece exatamente onde a primeira página começa, mesmo no meio de uma frase.' : ''}
 - Responda apenas com o Markdown, sem comentários, explicações ou cercas de código.`
 }
@@ -189,6 +190,11 @@ export async function transcribePdfRange({ apiKey, model, pdfBytes, from, to, to
       { type: 'text', text: buildTranscriptionPrompt({ from, to, totalPages, title }) }
     ]
   })
+
+  // Recusa vem com HTTP 200: sem esta checagem a parte seria gravada vazia ou pela metade
+  if (msg.stop_reason === 'refusal') {
+    throw new Error(`Claude recusou a transcrição (${msg.stop_details?.category || 'sem categoria'}).`)
+  }
 
   const markdown = (msg.content || [])
     .filter((c) => c.type === 'text')
