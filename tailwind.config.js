@@ -10,24 +10,26 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // Identidade do Cantuária. Os nomes são os antigos; os valores vêm da paleta em main.css
       colors: {
-        'cantuaria-cream': '#FDFCF8',
-        'cantuaria-charcoal': '#1A1A1A',
-        'cantuaria-oxford': '#002147',
-        'cantuaria-crimson': '#8B0000',
-        'cantuaria-gold': '#C5A059',
+        'cantuaria-cream': '#F2F4F8',
+        'cantuaria-charcoal': '#171A2E',
+        'cantuaria-oxford': '#1E2C5C',
+        'cantuaria-crimson': '#7A1E2E',
+        'cantuaria-gold': '#C99B45',
       },
       fontFamily: {
-        serif: ['EB Garamond', 'serif'],
-        sans: ['Inter', 'sans-serif'],
+        serif: ['Baskervville', 'Georgia', 'serif'],
+        sans: ['Hanken Grotesk', 'system-ui', 'sans-serif'],
+        leitura: ['Literata', 'Georgia', 'serif'],
       },
       typography: {
         DEFAULT: {
           css: {
-            color: '#1A1A1A',
-            h1: { fontFamily: 'EB Garamond' },
-            h2: { fontFamily: 'EB Garamond' },
-            h3: { fontFamily: 'EB Garamond' },
+            color: '#171A2E',
+            h1: { fontFamily: 'Baskervville' },
+            h2: { fontFamily: 'Baskervville' },
+            h3: { fontFamily: 'Baskervville' },
           },
         },
       },

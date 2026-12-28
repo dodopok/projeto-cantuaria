@@ -12,16 +12,18 @@ export default defineEventHandler(async (event) => {
   
   const supabase = useAdminSupabase()
 
-  const { data: pub } = await supabase
+  const { data: pub, error: pubError } = await supabase
     .from('publications')
     .select('*')
     .eq('slug', slug)
-    .single()
+    .maybeSingle()
+
+  if (pubError) throw bancoForaDoAr(pubError)
 
   if (!pub) throw createError({ statusCode: 404, statusMessage: 'Publicação não encontrada.' })
 
   // Seleção otimizada para listagem de documentos da publicação
-  const optimizedSelect = 'id, title, slug, type, thumbnail_url, publication_year, language, created_at, has_markdown, authors(name)'
+  const optimizedSelect = 'id, title, slug, type, thumbnail_url, publication_year, publication_id, language, created_at, has_markdown, file_url, authors(name, slug), categories(name, slug)'
 
   let dbQuery = supabase
     .from('documents')
@@ -41,18 +43,16 @@ export default defineEventHandler(async (event) => {
   }
 
   // Sorting
-  if (search && !query.sort) {
-    // Se estiver pesquisando e não houver ordenação explícita, prioriza relevância
-    dbQuery = dbQuery.order('search_vector', { ascending: false })
-  } else if (sort === 'title') {
+  if (sort === 'title') {
     dbQuery = dbQuery.order('title', { ascending: order === 'asc' })
   } else {
     dbQuery = dbQuery.order('publication_year', { ascending: order === 'asc' })
     dbQuery = dbQuery.order('title', { ascending: true })
   }
 
-  const { data: documents, count } = await dbQuery
+  const { data: documents, count, error } = await dbQuery
     .range(page * pageSize, (page + 1) * pageSize - 1)
+  if (error) throw bancoForaDoAr(error)
 
   return { 
     ...pub, 

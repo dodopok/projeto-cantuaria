@@ -9,9 +9,10 @@ export default defineEventHandler(async (event) => {
     .select('*, playlists(id, title, slug), categories(name), video_authors(authors(id, name)), video_tags(tags(id, name))')
     .eq('slug', slug!)
     .eq('status', 'published')
-    .single()
+    .maybeSingle()
 
-  if (error || !data) throw createError({ statusCode: 404, statusMessage: 'Vídeo não encontrado.' })
+  if (error) throw bancoForaDoAr(error)
+  if (!data) throw createError({ statusCode: 404, statusMessage: 'Vídeo não encontrado.' })
 
   // Incrementa views_count de forma assíncrona (fire-and-forget)
   supabase.from('videos').update({ views_count: (data.views_count || 0) + 1 }).eq('id', data.id).then(() => {})

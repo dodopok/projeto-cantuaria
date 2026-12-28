@@ -4,32 +4,8 @@
  * versão em Markdown (texto integral, quando houver).
  */
 export default defineEventHandler(async (event) => {
-  const supabase = useAdminSupabase()
   const base = PUBLIC_SITE_URL
-
-  const docs = await publishedDocuments(supabase, 'slug, title, type, publication_year, summary, has_markdown, authors(name)')
-
-  const byType = new Map<string, any[]>()
-  for (const d of docs as any[]) {
-    const key = d.type || 'Documento'
-    if (!byType.has(key)) byType.set(key, [])
-    byType.get(key)!.push(d)
-  }
-
-  const typeTitles: Record<string, string> = {
-    LOC: 'Livros de Oração Comum e liturgia',
-    Livro: 'Livros',
-    Artigo: 'Artigos e ensaios',
-    Revista: 'Revistas e periódicos',
-    Documento: 'Documentos históricos',
-    Foto: 'Fotografias'
-  }
-  const order = ['LOC', 'Livro', 'Artigo', 'Revista', 'Documento', 'Foto']
-
-  const oneLine = (s?: string | null, max = 220) => {
-    const t = (s || '').replace(/\s+/g, ' ').trim()
-    return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
-  }
+  const docs = await acervoOuErro()
 
   const lines: string[] = [
     '# Projeto Cantuária — Biblioteca Digital Anglicana',
@@ -39,30 +15,32 @@ export default defineEventHandler(async (event) => {
     `- Acervo: ${docs.length} obras publicadas. Cada obra tem página própria em ${base}/documento/{slug}, PDF original e, quando transcrita, texto integral em ${base}/documento/{slug}/texto (HTML) e ${base}/documento/{slug}/texto.md (Markdown).`,
     '- Ao citar, informe título, autor, ano e o link da página da obra no Projeto Cantuária.',
     '- Transcrições feitas por IA a partir dos PDFs e revisáveis pela curadoria; em caso de dúvida, o PDF original é a fonte.',
+    `- Tudo é gratuito, sem cadastro e sem chave. A lista completa em JSON, com título, autores, ano, tema, resumo, PDF e texto, está em ${base}/acervo.json.`,
     '- Ofício Diário: para orar com os Livros de Oração Comum, o app do mesmo ecossistema é o Ordo (https://www.oficio.app/).',
     '',
     '## Navegação',
     '',
-    `- [Biblioteca completa](${base}/biblioteca): busca e filtros por tipo, categoria, século e idioma`,
+    `- [Biblioteca completa](${base}/biblioteca): busca e filtros por tipo, tema, século e idioma. Aceita ${base}/biblioteca?q={palavras}`,
+    `- [Temas](${base}/temas): os 11 temas do acervo, cada um com página própria`,
+    `- [Lista completa em JSON](${base}/acervo.json)`,
     `- [Autores](${base}/autores): autores e tradutores com suas obras`,
     `- [Publicações](${base}/publicacoes): periódicos e coleções`,
     `- [Sitemap](${base}/sitemap.xml)`,
     ''
   ]
 
-  for (const type of [...order, ...[...byType.keys()].filter(k => !order.includes(k))]) {
-    const list = byType.get(type)
-    if (!list?.length) continue
-    lines.push(`## ${typeTitles[type] || type}`, '')
-    for (const d of list.sort((a, b) => (a.publication_year ?? 9999) - (b.publication_year ?? 9999))) {
-      const authors = (d.authors || []).map((a: any) => a.name).join(', ')
-      const meta = [authors, d.publication_year].filter(Boolean).join(', ')
-      const link = d.has_markdown ? `${base}/documento/${d.slug}/texto.md` : `${base}/documento/${d.slug}`
-      const summary = oneLine(d.summary)
-      lines.push(`- [${d.title}${meta ? ` (${meta})` : ''}](${link})${summary ? `: ${summary}` : ''}`)
+  TEMAS.forEach((tema, i) => {
+    const lista = docs.filter((o) => o.tema === i).sort((a, b) => (a.ano ?? 9999) - (b.ano ?? 9999))
+    if (!lista.length) return
+    lines.push(`## ${tema.nome}`, '', `${tema.resumo} Página do tema: ${base}${temaUrl(i)}`, '')
+    for (const o of lista) {
+      const meta = [o.autores.map((a) => a.nome).join(', '), o.ano].filter(Boolean).join(', ')
+      const link = `${base}/documento/${o.slug}${o.texto ? '/texto.md' : ''}`
+      const resumo = cortar(o.resumo, 220)
+      lines.push(`- [${o.titulo}${meta ? ` (${meta})` : ''}](${link})${resumo ? `: ${resumo}` : ''}`)
     }
     lines.push('')
-  }
+  })
 
   setHeader(event, 'Content-Type', 'text/plain; charset=utf-8')
   return lines.join('\n')

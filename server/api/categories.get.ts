@@ -1,6 +1,5 @@
-import { defineEventHandler } from 'h3'
 export default defineEventHandler(async () => {
-  const supabase = useAdminSupabase()
-  const { data } = await supabase.from('categories').select('*').order('name')
+  const { data, error } = await useAdminSupabase().from('categories').select('*').order('name')
+  if (error) throw bancoForaDoAr(error)
   return data || []
 })
