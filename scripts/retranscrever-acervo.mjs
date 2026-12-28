@@ -26,6 +26,7 @@ import {
 const PRICES = {
   'claude-haiku-5-5': [0.10, 0.50],
   'claude-sonnet-5-5': [2, 10],
+  'claude-sonnet-5-6': [2, 10],
   'claude-opus-5-5': [4, 20]
 }
 

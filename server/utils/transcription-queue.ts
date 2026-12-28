@@ -127,11 +127,11 @@ const processChunk = async (db: SupabaseClient, chunk: any, hardStop: number) =>
   const signal = AbortSignal.timeout(Math.max(1000, hardStop - Date.now()))
   try {
     const doc: any = check(await db.from('documents').select('title').eq('id', chunk.document_id).single())
-    const queue: any = check(await db.from('transcription_queue').select('page_count').eq('document_id', chunk.document_id).single())
+    const queue: any = check(await db.from('transcription_queue').select('page_count, model').eq('document_id', chunk.document_id).single())
     const bytes = await downloadDocumentPdf(await getDocumentFileUrl(db, chunk.document_id))
     const result = await transcribePdfRange({
       apiKey: claude.apiKey,
-      model: claude.ocrModel,
+      model: queue?.model || claude.ocrModel,
       pdfBytes: await extractPdfPages(bytes, chunk.page_from, chunk.page_to),
       from: chunk.page_from,
       to: chunk.page_to,

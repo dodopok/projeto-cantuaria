@@ -83,10 +83,22 @@ export async function extractPdfPages(bytes, from, to) {
   const doc = await loadPdf(bytes)
   try {
     const out = await doc.extractPages([{ document: null, includePages: [[from - 1, to - 1]] }])
-    return new Uint8Array(out)
+    if (out?.length) return new Uint8Array(out)
   } finally {
     await doc.destroy()
   }
+  // O pdf.js devolve null (sem lançar erro) em PDFs com objetos nulos nas páginas
+  return copyPdfPages(bytes, from, to)
+}
+
+/** Alternativa ao extractPages do pdf.js, com o pdf-lib. */
+async function copyPdfPages(bytes, from, to) {
+  const { PDFDocument } = await import('pdf-lib')
+  const source = await PDFDocument.load(bytes, { updateMetadata: false })
+  const target = await PDFDocument.create()
+  const pages = await target.copyPages(source, Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i))
+  for (const page of pages) target.addPage(page)
+  return new Uint8Array(await target.save())
 }
 
 /**
@@ -130,7 +142,7 @@ Regras:
 - Ignore números de página, cabeçalhos e rodapés que se repetem em todas as páginas.
 - Tabelas simples podem virar tabelas Markdown. Notas de rodapé vão ao fim do trecho, como [^n].
 - Linhas pontilhadas (sumários, formulários): use no máximo três pontos ("Capítulo I ... 12"); nunca repita pontos em sequência.
-- Trecho ilegível: [ilegível]. Imagem sem texto: ignore.${isContinuation ? '\n- Estas páginas continuam um texto já iniciado: comece exatamente onde a primeira página começa, mesmo no meio de uma frase.' : ''}
+- Transcreva só o que dá para ler. Nunca complete, adivinhe ou parafraseie: palavra ou trecho ilegível vira [ilegível], mesmo que o sentido pareça óbvio. Imagem sem texto: ignore.${isContinuation ? '\n- Estas páginas continuam um texto já iniciado: comece exatamente onde a primeira página começa, mesmo no meio de uma frase.' : ''}
 - Responda apenas com o Markdown, sem comentários, explicações ou cercas de código.`
 }
 
