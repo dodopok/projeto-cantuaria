@@ -59,6 +59,7 @@ export default defineEventHandler(async (event) => {
 
     if (ANTHROPIC_API_KEY) {
       try {
+        const tags = await tagsMaisUsadas(useAdminSupabase())
         const prompt = `Você cataloga vídeos para a Biblioteca Digital Anglicana "Projeto Cantuária".
 
 TÍTULO: ${snippet.title}
@@ -69,7 +70,9 @@ ${snippet.description?.substring(0, 3000) || '(sem descrição)'}
 
 Produza metadados usando só as informações acima, sem inventar:
 - summary: 2 a 3 parágrafos objetivos em português sobre o conteúdo do vídeo.
-- tags: até 10 assuntos relevantes (teológicos, litúrgicos ou históricos).`
+- tags: 2 a 6 assuntos. Use as da lista de tags existentes; só crie uma nova se o assunto principal não estiver nela.
+
+Tags existentes: ${tags.join(' | ') || '(nenhuma)'}`
 
         const msg: any = await callClaude({
           apiKey: ANTHROPIC_API_KEY,

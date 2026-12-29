@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
 })
 
 async function syncVideoAuthors(supabase: any, videoId: string, authorsList: string) {
-  const names = authorsList.split(',').map((n: string) => n.trim()).filter(Boolean)
+  const names = autoresDaLista(authorsList)
   const authorIds: string[] = []
 
   for (const name of names) {

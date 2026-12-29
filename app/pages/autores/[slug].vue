@@ -19,6 +19,8 @@ const route = useRoute()
 const slug = String(route.params.slug)
 const { data: a, error } = await useAsyncData(`autor-${slug}`, () => $fetch(`/api/authors/${slug}`))
 if (error.value) throw falhaDaPagina(error.value, 'Este autor não está no acervo.')
+// Endereço antigo ou de outra grafia do nome: leva ao principal
+if (a.value && a.value.slug !== slug) await navigateTo(`/autores/${a.value.slug}`, { redirectCode: 301, replace: true })
 
 const tipo = ref('')
 const tipos = computed(() => TIPOS.map((t) => ({ ...t, n: (a.value?.obras || []).filter((o: Obra) => o.tipo === t.slug).length })).filter((t) => t.n))

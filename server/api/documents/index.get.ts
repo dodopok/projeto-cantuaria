@@ -52,8 +52,7 @@ export default defineEventHandler(async (event) => {
 
   // Filtro de Categoria (via Slugs na tabela relacionada)
   if (category) {
-    const categorySlugs = category.split(',').map(s => s.trim())
-    dbQuery = dbQuery.in('categories.slug', categorySlugs)
+    dbQuery = dbQuery.in('categories.slug', categoriasAtuais(category))
   }
 
   // Filtro de Múltiplos Tipos

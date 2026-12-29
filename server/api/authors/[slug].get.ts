@@ -5,7 +5,9 @@
 export default defineEventHandler(async (event) => {
   const slug = String(getRouterParam(event, 'slug') || '').toLowerCase()
   const lista = (await acervoOuErro()).map(paraLista)
-  const autor = autoresDoAcervo(lista).find((a) => a.slug === slug || a.variantes.includes(slug))
+  const autores = autoresDoAcervo(lista)
+  const achar = (s: string) => autores.find((a) => a.slug === s || a.variantes.includes(s))
+  const autor = achar(slug) || achar(autorAtual(slug))
   const slugs = autor ? [autor.slug, ...autor.variantes] : [slug]
 
   const { data, error } = await useAdminSupabase()

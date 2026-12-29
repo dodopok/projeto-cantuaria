@@ -11,8 +11,9 @@ export default defineEventHandler(async (event) => {
     // 1. Resolver Categoria
     let categoryId = null
     if (data.category_name) {
-      const catSlug = data.category_name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '')
-      const { data: cat } = await adminSupabase.from('categories').upsert({ name: data.category_name, slug: catSlug }, { onConflict: 'slug' }).select().single()
+      // Só existem as categorias dos temas do site; outro nome cai no tema mais próximo
+      const tema = TEMAS[temaDaCategoria(data.category_name)]!
+      const { data: cat } = await adminSupabase.from('categories').upsert({ name: tema.nome, slug: tema.slug }, { onConflict: 'slug' }).select().single()
       if (cat) categoryId = cat.id
     }
 
@@ -37,7 +38,7 @@ export default defineEventHandler(async (event) => {
 
     // 3. Sincronizar Autores (Upsert em lote e Sync de Pivot)
     if (data.authors_list) {
-      const authorNames = data.authors_list.split(',').map((a: string) => a.trim()).filter(Boolean)
+      const authorNames = autoresDaLista(data.authors_list)
       const authorsToUpsert = authorNames.map(name => ({
         name,
         slug: name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '')

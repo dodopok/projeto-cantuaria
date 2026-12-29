@@ -10,7 +10,7 @@ const METADATA_SCHEMA = {
   properties: {
     title: { type: 'string' },
     authors: { type: 'array', items: { type: 'string' } },
-    category: { type: 'string' },
+    category: { type: 'string', enum: TEMAS.map((t) => t.nome) },
     tags: { type: 'array', items: { type: 'string' } },
     summary: { type: 'string' },
     publication_year: { type: ['integer', 'null'] },
@@ -58,17 +58,12 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // 2. Vocabulário existente, para reaproveitar categorias e tags em vez de criar variações
-  const [{ data: categories }, { data: tags }] = await Promise.all([
-    supabase.from('categories').select('name').order('name'),
-    supabase.from('tags').select('name, document_tags(count)').limit(1000)
+  // 2. Vocabulário existente, para reaproveitar autores e tags em vez de criar variações
+  const [popularTags, { data: authors }] = await Promise.all([
+    tagsMaisUsadas(supabase),
+    supabase.from('authors').select('name').order('name').limit(500)
   ])
-  const categoryNames = (categories || []).map(c => c.name)
-  const popularTags = (tags || [])
-    .map((t: any) => ({ name: t.name, n: t.document_tags?.[0]?.count ?? 0 }))
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 150)
-    .map(t => t.name)
+  const authorNames = (authors || []).map(a => a.name)
 
   // Início e fim do texto costumam ter folha de rosto, sumário, colofão e assinatura
   const excerpt = text.length > 40000 ? `${text.slice(0, 30000)}\n\n[...]\n\n${text.slice(-8000)}` : text
@@ -81,17 +76,20 @@ Extraia os metadados usando SOMENTE o conteúdo fornecido. Não invente: se um d
 
 Regras:
 - title: título exato da obra como aparece na folha de rosto/cabeçalho (grafia original). Em periódicos, inclua número/mês/ano (ex.: "O Estandarte Christão, n. 7, julho de 1896").
-- authors: nomes completos de autores/organizadores; para documentos oficiais, a instituição (ex.: "Igreja Episcopal Anglicana do Brasil"). Lista vazia se não houver.
-- category: escolha UMA da lista de categorias existentes sempre que alguma servir. Só proponha uma nova se nenhuma servir de forma alguma.
-- tags: 3 a 8 assuntos. Prefira tags da lista de tags existentes; use substantivos, sem repetir a categoria.
+- authors: nomes completos de autores/organizadores; para documentos oficiais, a instituição (ex.: "Igreja Episcopal Anglicana do Brasil"). Sem títulos como Rev., Dom ou Dr. Se a pessoa estiver na lista de autores existentes, use a mesma grafia. Lista vazia se não houver.
+- category: escolha a que melhor serve, só entre as da lista.
+- tags: 3 a 8 assuntos. Use as da lista de tags existentes; só crie uma nova se o assunto principal da obra não estiver nela. Substantivos, sem anos, adjetivos soltos ou termos vagos como "Anglicanismo".
 - summary: 2 a 3 parágrafos objetivos em português, dizendo o que é a obra, contexto histórico/eclesial e principais temas. Sem elogios e sem frases como "este documento".
 - publication_year: ano da publicação original (número) ou null.
 - language: idioma principal (ex.: "Português", "Inglês", "Latim", "Espanhol").
 - type: um de ${DOCUMENT_TYPES.join(', ')} (LOC = Livro de Oração Comum e seus ofícios).
 
-Categorias existentes: ${categoryNames.join(' | ') || '(nenhuma)'}
+Categorias:
+${TEMAS.map((t) => `- ${t.nome}: ${t.resumo}`).join('\n')}
 
-Tags mais usadas: ${popularTags.join(' | ') || '(nenhuma)'}`
+Autores existentes: ${authorNames.join(' | ') || '(nenhum)'}
+
+Tags existentes: ${popularTags.join(' | ') || '(nenhuma)'}`
 
   const content: any[] = []
   if (pdfPart) {
