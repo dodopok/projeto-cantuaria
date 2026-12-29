@@ -1,6 +1,7 @@
 import { TEMAS } from './temas'
 import { SECULOS, idiomaNormal, seculoDe, tipoNome, type Obra, type TipoSlug } from './acervo'
 import { semAcento } from './texto'
+import { categoriasAtuais } from './enderecosAntigos'
 
 /**
  * Busca do acervo, igual no servidor e no navegador. Entende tipo, ano, século e idioma
@@ -219,13 +220,14 @@ export interface PaginaDoAcervo {
 
 export const consultar = (lista: Obra[], f: Filtros): PaginaDoAcervo => {
   const b = buscar(lista, f.q, f.literal)
+  const categorias = categoriasAtuais(f.categoria)
   const passa = (o: Obra, menos = '') =>
     (menos === 'tipo' || !f.tipos.length || f.tipos.includes(o.tipo)) &&
     (menos === 'tema' || f.tema < 0 || o.tema === f.tema) &&
     (!f.seculo || (f.seculo === 'sem-data' ? !o.ano : seculoDe(o.ano) === Number(f.seculo))) &&
     (!f.idioma || o.idioma === f.idioma) &&
     (!f.texto || o.texto) &&
-    (!f.categoria || f.categoria.split(',').includes(o.categoria || ''))
+    (!f.categoria || categorias.includes(o.categoria || ''))
 
   const r = b.obras.filter((o) => passa(o))
   if (f.ordem === 'alpha') r.sort((x, y) => x.titulo.localeCompare(y.titulo, 'pt-BR'))

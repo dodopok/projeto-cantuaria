@@ -32,7 +32,7 @@
                   <div class="space-y-1"><label class="text-[8px] uppercase tracking-widest font-bold text-cantuaria-charcoal/30">Autores</label><input type="text" v-model="res.data.authors_list" :disabled="publishing" class="w-full border-b border-cantuaria-charcoal/10 py-1 focus:outline-none focus:border-cantuaria-gold text-xs bg-transparent disabled:opacity-50" /></div>
                   <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1"><label class="text-[8px] uppercase tracking-widest font-bold text-cantuaria-charcoal/30">Ano</label><input type="number" v-model="res.data.publication_year" :disabled="publishing" class="w-full border-b border-cantuaria-charcoal/10 py-1 focus:outline-none focus:border-cantuaria-gold text-xs bg-transparent disabled:opacity-50" /></div>
-                    <div class="space-y-1"><label class="text-[8px] uppercase tracking-widest font-bold text-cantuaria-charcoal/30">Categoria</label><input type="text" v-model="res.data.category_name" :disabled="publishing" class="w-full border-b border-cantuaria-charcoal/10 py-1 focus:outline-none focus:border-cantuaria-gold text-xs bg-transparent disabled:opacity-50" /></div>
+                    <div class="space-y-1"><label class="text-[8px] uppercase tracking-widest font-bold text-cantuaria-charcoal/30">Categoria</label><select v-model="res.data.category_name" :disabled="publishing" class="w-full border-b border-cantuaria-charcoal/10 py-1 focus:outline-none focus:border-cantuaria-gold text-xs bg-transparent disabled:opacity-50"><option v-for="t in TEMAS" :key="t.slug" :value="t.nome">{{ t.nome }}</option></select></div>
                   </div>
                 </div>
                 <div class="space-y-4">
