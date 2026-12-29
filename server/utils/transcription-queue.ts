@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { countPdfPages, extractPdfPages, joinChunks, planChunks, transcribePdfRange } from '../lib/transcription-core.mjs'
+import { countPdfPages, extractPdfPages, joinChunks, missingPagesMark, planChunks, transcribePdfRange } from '../lib/transcription-core.mjs'
 
 /**
  * Retranscrição em segundo plano, sem navegador aberto.
@@ -127,7 +127,7 @@ const processChunk = async (db: SupabaseClient, chunk: any, hardStop: number) =>
   const signal = AbortSignal.timeout(Math.max(1000, hardStop - Date.now()))
   try {
     const doc: any = check(await db.from('documents').select('title').eq('id', chunk.document_id).single())
-    const queue: any = check(await db.from('transcription_queue').select('page_count, model').eq('document_id', chunk.document_id).single())
+    const queue: any = check(await db.from('transcription_queue').select('page_count, model, rights_note').eq('document_id', chunk.document_id).single())
     const bytes = await downloadDocumentPdf(await getDocumentFileUrl(db, chunk.document_id))
     const result = await transcribePdfRange({
       apiKey: claude.apiKey,
@@ -137,6 +137,7 @@ const processChunk = async (db: SupabaseClient, chunk: any, hardStop: number) =>
       to: chunk.page_to,
       totalPages: queue?.page_count ?? chunk.page_to,
       title: doc?.title,
+      rightsNote: queue?.rights_note,
       signal
     })
     if (result.truncated && canSplit) return await splitChunk(db, chunk)
@@ -151,8 +152,19 @@ const processChunk = async (db: SupabaseClient, chunk: any, hardStop: number) =>
       updated_at: now()
     }).eq('id', chunk.id))
   } catch (err: any) {
+    // O modelo não quis transcrever: tenta mais uma vez e, se repetir, respeita e deixa
+    // um aviso no lugar. Não divide nem insiste.
+    if (err?.declined && chunk.attempts >= 2) {
+      check(await db.from('transcription_chunks').update({
+        status: 'done',
+        markdown: missingPagesMark(chunk.page_from, chunk.page_to),
+        error: null,
+        updated_at: now()
+      }).eq('id', chunk.id))
+      return
+    }
     // Demorou demais ou falhou várias vezes: partes menores costumam resolver
-    if (canSplit && (signal.aborted || chunk.attempts >= MAX_ATTEMPTS - 1)) return await splitChunk(db, chunk)
+    if (canSplit && !err?.declined && (signal.aborted || chunk.attempts >= MAX_ATTEMPTS - 1)) return await splitChunk(db, chunk)
     // Limite de taxa ou API sobrecarregada não conta como tentativa
     const busy = err?.status === 429 || err?.status === 529
     check(await db.from('transcription_chunks').update({
@@ -210,7 +222,7 @@ const finishDocs = async (db: SupabaseClient) => {
     check(await db.from('documents').update({
       content_markdown: markdown,
       page_count: queue?.page_count ?? null,
-      transcription_status: markdown.includes(INCOMPLETE_MARK) ? 'partial' : 'complete',
+      transcription_status: chunks.some(c => c.markdown?.includes(INCOMPLETE_MARK) || c.markdown === missingPagesMark(c.page_from, c.page_to)) ? 'partial' : 'complete',
       transcription_model: [...new Set(chunks.map(c => c.model).filter(Boolean))].join(', ') || null,
       transcribed_at: now()
     }).eq('id', id))

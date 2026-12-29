@@ -122,13 +122,41 @@ export function planChunks(totalPages, totalBytes) {
   return chunks
 }
 
-export function buildTranscriptionPrompt({ from, to, totalPages, title }) {
+/** Resposta combinada com o modelo para páginas que ele não vai transcrever. */
+const DECLINED_MARK = 'NAO_TRANSCRITO'
+
+// Conversa no lugar da transcrição. Só no começo de um parágrafo, para não confundir
+// com frases da própria obra.
+const REPLY_PATTERNS = [
+  /^\W*(?:nota:?\W*|observação:?\W*)?(?:o|este) (?:arquivo|pdf|documento) (?:enviado|anexado|anexo)\b/im,
+  /^\W*não (?:posso|consigo|vou|consegui) (?:transcrever|reproduzir)\b.*(?:páginas?|texto|trecho|arquivo|obra)/im,
+  /^\W*posso ajudar de outras formas\b/im,
+  /^\W*I (?:can(?:no|')t|won't|am unable to|'m unable to) (?:transcribe|reproduce)\b/im
+]
+
+/**
+ * Diz se a resposta é um recado do modelo e não a transcrição: 'declined' (não quis
+ * transcrever), 'reply' (comentou o pedido) ou null (texto normal).
+ */
+export function detectReply(markdown) {
+  const text = markdown || ''
+  if (text.includes(DECLINED_MARK)) return 'declined'
+  if (!REPLY_PATTERNS.some(re => re.test(text))) return null
+  return /direitos autorais|copyright|na íntegra|integralmente|texto integral|I won't/i.test(text) ? 'declined' : 'reply'
+}
+
+/** Aviso publicado no lugar de páginas que o modelo não quis transcrever. */
+export const missingPagesMark = (from, to) =>
+  `[${from === to ? `página ${from} do PDF` : `páginas ${from} a ${to} do PDF`} sem transcrição: consulte o arquivo original]`
+
+export function buildTranscriptionPrompt({ from, to, totalPages, title, rightsNote }) {
+  const count = to - from + 1
   const where = totalPages > 1
-    ? `Este arquivo contém as páginas ${from} a ${to} (de ${totalPages}) de um documento`
+    ? `Este arquivo é um recorte com ${count} ${count === 1 ? 'página' : 'páginas'}, já separado de um PDF maior (posições ${from} a ${to} de ${totalPages}). A numeração impressa nas páginas pode ser outra; isso é esperado e não precisa ser comentado. O recorte faz parte de um documento`
     : 'Este arquivo é um documento'
   const isContinuation = from > 1
 
-  return `${where} do acervo da Biblioteca Digital Anglicana "Projeto Cantuária"${title ? ` (título provisório: "${title}")` : ''}.
+  return `${where} do acervo da Biblioteca Digital Anglicana "Projeto Cantuária"${title ? ` (título provisório: "${title}")` : ''}.${rightsNote ? `\n\nSobre os direitos da obra, informado pelo responsável pelo acervo: ${rightsNote}` : ''}
 
 Transcreva TODO o texto destas páginas para Markdown, do início ao fim, com fidelidade.
 
@@ -143,7 +171,8 @@ Regras:
 - Tabelas simples podem virar tabelas Markdown. Notas de rodapé vão ao fim do trecho, como [^n].
 - Linhas pontilhadas (sumários, formulários): use no máximo três pontos ("Capítulo I ... 12"); nunca repita pontos em sequência.
 - Transcreva só o que dá para ler. Nunca complete, adivinhe ou parafraseie: palavra ou trecho ilegível vira [ilegível], mesmo que o sentido pareça óbvio. Imagem sem texto: ignore.${isContinuation ? '\n- Estas páginas continuam um texto já iniciado: comece exatamente onde a primeira página começa, mesmo no meio de uma frase.' : ''}
-- Responda apenas com o Markdown, sem comentários, explicações ou cercas de código.`
+- Responda apenas com o Markdown, sem comentários, explicações, resumos ou cercas de código.
+- Se decidir não transcrever estas páginas, responda somente ${DECLINED_MARK}, sem explicação nem resumo.`
 }
 
 /**
@@ -190,7 +219,7 @@ export async function callClaude({ apiKey, model, maxTokens, system, content, ou
  * Transcreve uma faixa de páginas. Retorna o Markdown, se a resposta foi cortada
  * pelo limite de saída (truncated) e o uso de tokens.
  */
-export async function transcribePdfRange({ apiKey, model, pdfBytes, from, to, totalPages, title, signal }) {
+export async function transcribePdfRange({ apiKey, model, pdfBytes, from, to, totalPages, title, rightsNote, signal }) {
   const data = Buffer.from(pdfBytes).toString('base64')
   const msg = await callClaude({
     apiKey,
@@ -199,7 +228,7 @@ export async function transcribePdfRange({ apiKey, model, pdfBytes, from, to, to
     signal,
     content: [
       { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } },
-      { type: 'text', text: buildTranscriptionPrompt({ from, to, totalPages, title }) }
+      { type: 'text', text: buildTranscriptionPrompt({ from, to, totalPages, title, rightsNote }) }
     ]
   })
 
@@ -215,6 +244,16 @@ export async function transcribePdfRange({ apiKey, model, pdfBytes, from, to, to
     .replace(/^```(?:markdown|md)?\s*\n/i, '')
     .replace(/\n```\s*$/, '')
     .trim()
+
+  // Sem isto, um recado do modelo ("não posso transcrever...") seria publicado como texto da obra
+  const reply = detectReply(markdown)
+  if (reply) {
+    const err = new Error(reply === 'declined'
+      ? 'O modelo não quis transcrever estas páginas.'
+      : 'O modelo comentou o pedido em vez de transcrever.')
+    err.declined = reply === 'declined'
+    throw err
+  }
 
   return {
     markdown,
